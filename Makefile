@@ -24,7 +24,7 @@ AUDIT_IGNORED = $(foreach id,$(shell sed 's/\#.*//' $(AUDIT_IGNORE)),--ignore-vu
 .NOTPARALLEL:
 .DEFAULT_GOAL := help
 .PHONY: help install-hooks lock-check lint format-check typecheck check test audit build \
-	check-distributions smoke-install package quick quality pre-push clean-quality
+	check-distributions smoke-install package quick quality pre-push clean-quality workflow-lint
 
 help: ## List the targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-20s %s\n", $$1, $$2}'
@@ -44,7 +44,13 @@ format-check: ## Ruff formatting check, without rewriting
 typecheck: ## ty type checking
 	$(UV_RUN) ty check
 
-check: lock-check lint format-check typecheck ## Static checks: lockfile, lint, format, types
+# Offline, and without shellcheck or pyflakes, which actionlint uses only when installed: the
+# result must not depend on the machine or the network.
+workflow-lint: ## Lint the GitHub Actions workflows: actionlint, then zizmor's security audit
+	$(UV_RUN) actionlint -shellcheck= -pyflakes=
+	$(UV_RUN) zizmor --offline .github/workflows
+
+check: lock-check lint format-check typecheck workflow-lint ## Static checks: lockfile, lint, format, types, workflows
 
 test: ## All tests with branch coverage, enforcing the coverage floor
 	@mkdir -p $(QUALITY)

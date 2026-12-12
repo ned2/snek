@@ -20,6 +20,8 @@ def test_effective_pytest_configuration(pytestconfig: pytest.Config) -> None:
     assert pytestconfig.getini("python_files") == ["test_*.py"]
     assert pytestconfig.getini("python_classes") == ["Test*"]
     assert pytestconfig.getini("python_functions") == ["test_*"]
+    assert pytestconfig.getini("strict") is True
+    assert pytestconfig.getini("filterwarnings")[0] == "error"
     assert pytestconfig.getini("asyncio_mode") == "auto"
     assert pytestconfig.getini("asyncio_default_fixture_loop_scope") == "function"
     assert pytestconfig.getini("asyncio_default_test_loop_scope") == "function"

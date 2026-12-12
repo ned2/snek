@@ -42,7 +42,7 @@ dev = [
     "hatchling>=1.26",
     "pip-audit>=2.10.1",
     "pre-commit>=4.6.1",
-    "pytest>=7.0.0",
+    "pytest>=9.0",
     "pytest-asyncio>=1.1.0",
     "pytest-cov>=7.1.0",
     "ruff>=0.16.10",
@@ -52,6 +52,8 @@ dev = [
     "python-lsp-server>=1.13.1",
     "pytest-textual-snapshot>=1.0.0",
     "pytest-xdist>=3.8.0",
+    "zizmor>=1.33.1",
+    "actionlint-py>=1.7.12.25",
 ]
 
 [build-system]
@@ -147,7 +149,7 @@ exclude_lines = [
 ]
 show_missing = true
 precision = 2
-fail_under = 95.0
+fail_under = 97.0
 
 [tool.ty.environment]
 python-version = "3.14"

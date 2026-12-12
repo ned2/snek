@@ -50,6 +50,14 @@ repos:
         pass_filenames: false
         always_run: true
         require_serial: true
+      # actionlint and zizmor, configured once in the Makefile, whenever a workflow changes.
+      - id: workflow-lint
+        name: workflow lint (actionlint, zizmor)
+        entry: make workflow-lint
+        language: system
+        files: ^\.github/workflows/
+        pass_filenames: false
+        require_serial: true
 
       - id: pre-push-gate
         name: static checks and tests (make quick)
