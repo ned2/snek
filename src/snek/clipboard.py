@@ -9,6 +9,7 @@ OS clipboard, and fall back to OSC 52 (the only option over SSH).
 """
 
 import asyncio
+import contextlib
 import os
 import shutil
 import sys
@@ -61,10 +62,8 @@ def _system_clipboard_command() -> list[str] | None:
 async def _kill_process(process: asyncio.subprocess.Process) -> None:
     """Kill and reap a clipboard subprocess if it is still running."""
     if process.returncode is None:
-        try:
+        with contextlib.suppress(ProcessLookupError):
             process.kill()
-        except ProcessLookupError:
-            pass
     await process.wait()
 
 

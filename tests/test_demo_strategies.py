@@ -221,7 +221,7 @@ def test_b4_vacating_tail_escape(name):
 # ------------------------------------------------- hamiltonian structure (B7 incl.)
 
 
-@pytest.mark.parametrize("w,h", [(20, 10), (6, 4), (10, 8), (5, 4), (4, 5)])
+@pytest.mark.parametrize(("w", "h"), [(20, 10), (6, 4), (10, 8), (5, 4), (4, 5)])
 def test_hamiltonian_builds_valid_cycle(w, h):
     """An even-sided board admits a true Hamiltonian cycle on the torus."""
     game = Game(width=w, height=h, config=WRAPPING, rng=random.Random(0))
@@ -232,7 +232,7 @@ def test_hamiltonian_builds_valid_cycle(w, h):
     assert _is_valid_cycle(ai.cycle, w, h)
 
 
-@pytest.mark.parametrize("w,h", [(20, 10), (6, 4), (5, 4), (4, 5), (7, 6), (6, 7)])
+@pytest.mark.parametrize(("w", "h"), [(20, 10), (6, 4), (5, 4), (4, 5), (7, 6), (6, 7)])
 def test_hamiltonian_builds_a_cycle_without_wrap_edges_on_walled_boards(w, h):
     """A walled board has a Hamiltonian cycle iff it has an even cell count. The
     torus weave crosses an edge when the other side is odd, so those boards need
@@ -254,7 +254,7 @@ def test_hamiltonian_odd_odd_walled_board_degrades_to_path():
     assert direction is None or GameRules.is_valid_turn(game.direction, direction)
 
 
-@pytest.mark.parametrize("w,h", [(5, 5), (7, 3)])
+@pytest.mark.parametrize(("w", "h"), [(5, 5), (7, 3)])
 def test_hamiltonian_odd_odd_degrades_to_path(w, h):
     """Odd x odd admits no cycle; degrade to a covering path without error."""
     game = Game(width=w, height=h, config=WRAPPING, rng=random.Random(0))
@@ -263,11 +263,12 @@ def test_hamiltonian_odd_odd_degrades_to_path(w, h):
     assert ai._built_for == (w, h, False)
     assert ai._is_true_cycle is False
     # Still covers every cell exactly once (a Hamiltonian path).
-    assert len(ai.cycle) == w * h and len(set(ai.cycle)) == w * h
+    assert len(ai.cycle) == w * h
+    assert len(set(ai.cycle)) == w * h
     assert direction is None or GameRules.is_valid_turn(game.direction, direction)
 
 
-@pytest.mark.parametrize("w,h", [(5, 5), (7, 3), (5, 7), (9, 9)])
+@pytest.mark.parametrize(("w", "h"), [(5, 5), (7, 3), (5, 7), (9, 9)])
 def test_hamiltonian_survives_odd_boards(w, h):
     """Odd x odd boards have no Hamiltonian cycle, so the strategy follows a
     *path* with shortcuts disabled and its tail-vacate-aware fallback bridging the
@@ -333,7 +334,7 @@ def test_hamiltonian_rebuilds_if_a_fresh_game_uses_a_new_grid():
 
 
 @pytest.mark.parametrize(
-    "w,h,walls", [(6, 4, False), (8, 6, False), (6, 4, True), (7, 6, True)]
+    ("w", "h", "walls"), [(6, 4, False), (8, 6, False), (6, 4, True), (7, 6, True)]
 )
 def test_hamiltonian_solves_small_board(w, h, walls):
     """End-to-end: the solver fills an even board to a clean win."""

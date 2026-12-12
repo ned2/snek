@@ -184,7 +184,8 @@ class TestCopyText:
         assert result == clipboard.CopyResult(
             clipboard.METHOD_OSC52, "System clipboard command timed out"
         )
-        assert process.killed and process.waited
+        assert process.killed
+        assert process.waited
         assert app.osc52_text == "hello"
 
     @pytest.mark.asyncio
@@ -236,5 +237,6 @@ class TestCopyText:
 
         with pytest.raises(asyncio.CancelledError):
             await task
-        assert process.killed and process.waited
+        assert process.killed
+        assert process.waited
         assert app.osc52_text is None

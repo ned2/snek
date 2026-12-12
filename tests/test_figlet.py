@@ -27,7 +27,7 @@ def _distance(a: Color, b: Color) -> int:
     return sum(abs(x - y) for x, y in zip(a.rgb, b.rgb, strict=True))
 
 
-@pytest.mark.parametrize("text, font", CALL_SITES)
+@pytest.mark.parametrize(("text", "font"), CALL_SITES)
 def test_art_is_not_internally_wrapped(text: str, font: str) -> None:
     """pyfiglet's default width=80 splits wide fonts; we must lay glyphs on one line."""
     widget = FigletText(text, font=font)

@@ -32,8 +32,9 @@ linked worktrees. Snek's development, pytest, Ruff, and quality commands do not 
 secrets, so there is no external agent dotenv file in the project contract.
 
 The install command enables both the fast commit hooks and the pre-push gate for this checkout.
-Commit hooks normalize repository hygiene, apply Ruff's safe lint fixes and formatter, and run ty
-over the production code and maintenance scripts, using the Ruff and ty versions in `uv.lock`.
+Commit hooks normalize repository hygiene, apply Ruff's safe lint fixes and formatter, run ty
+over the production code and maintenance scripts, and lint any changed GitHub Actions workflow
+with actionlint and zizmor, using the tool versions in `uv.lock`.
 
 Run the same checks across every tracked file on demand:
 
@@ -44,15 +45,15 @@ them. Run the complete gate on the current working tree with:
 
     make quality
 
-It verifies the lockfile, Ruff lint and formatting, and ty (`make check`), the test suite and
-branch coverage floor (`make test`), the locked runtime dependencies (`make audit`), and the
-built distributions' contents and isolated wheel and sdist installation with CLI and headless
+It verifies the lockfile, Ruff lint and formatting, ty, and the workflows (`make check`), the test
+suite and branch coverage floor (`make test`), the locked runtime dependencies (`make audit`), and
+the built distributions' contents and isolated wheel and sdist installation with CLI and headless
 application smoke tests (`make package`), stopping at the first failure. Each stage also runs on
 its own. The gate keeps its coverage data and build artifacts in the ignored `.quality/` directory
 (`make clean-quality` removes it), so it never replaces your own coverage results. Dependency
 auditing queries the vulnerability service, and first-time hook setup downloads the pinned hook
-environments, so those operations require network access. An advisory that cannot be fixed yet
-can be listed, with its reason, in `pip-audit-ignore.txt`.
+environments, so those operations require network access. An advisory that cannot be fixed yet can
+be listed, with its reason, in `pip-audit-ignore.txt`.
 
 The pre-push hook runs `make pre-push`: the static checks and tests (`make quick`) on the exact
 revision being pushed, in a temporary detached worktree; run it directly to check `HEAD`. GitHub

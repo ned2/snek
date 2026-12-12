@@ -106,10 +106,7 @@ def _death_message(app) -> str:
 def _foods_line(app) -> str:
     """The rendered 'Foods collected: N' line on the game-over modal."""
     for static in app.screen.query(Static):
-        try:
-            text = str(static.render())
-        except Exception:
-            continue
+        text = str(static.render())
         if "Foods collected" in text:
             return text
     return ""
@@ -933,7 +930,8 @@ async def test_the_lcd_palette_colours_the_board_only():
         view = game_screen.query_one(SnakeView)
         view.refresh()
         geometry = view._geometry(view._state())
-        assert geometry.framed and geometry.bezel
+        assert geometry.framed
+        assert geometry.bezel
         # The frame's rows, and its columns (inside the bezel's sides).
         top, bottom = geometry.board_top - 1, geometry.board_top + geometry.board_rows
         frame = slice(geometry.left + 1, geometry.left + geometry.board_cols + 3)
@@ -987,7 +985,8 @@ async def test_the_lcd_bezel_is_left_out_where_it_does_not_fit():
         view = game_screen.query_one(SnakeView)
         geometry = view._geometry(view._state())
         assert (app.game.width, app.game.height) == (36, 20)
-        assert geometry.framed and not geometry.bezel
+        assert geometry.framed
+        assert not geometry.bezel
 
 
 @pytest.mark.asyncio
@@ -1043,7 +1042,8 @@ async def test_lcd_glyph_food_keeps_its_world_colour() -> None:
         view = app.screen.query_one(SnakeView)
         tile = view._food_tile(view._state())
         glyph = next(segment for row in tile for segment in row if segment.text.strip())
-        assert glyph.style is not None and glyph.style.color is not None
+        assert glyph.style is not None
+        assert glyph.style.color is not None
         ocean = THEME_MAP["snek-ocean"].primary
         assert glyph.style.color.triplet is not None
         assert glyph.style.color.triplet.hex == ocean
@@ -1469,7 +1469,8 @@ async def test_settings_step_into_invalid_settings_but_enter_waits_for_a_fix() -
         await pilot.press(*["down"] * 8, "left")  # cell scale 2 -> 1
         await pilot.pause()
         row = str(modal.query_one("#setting-8", Static).render()).split()
-        assert row[1:3] == ["Cell", "scale"] and "1" in row
+        assert row[1:3] == ["Cell", "scale"]
+        assert "1" in row
         error = "Food sprites need a cell scale of at least 2, got 1."
         assert _settings_error(app) == error
         help_text = str(modal.query_one("#settings-help", Static).render())
@@ -1869,7 +1870,8 @@ async def test_slow_clipboard_worker_keeps_ui_responsive_and_cleans_up(
             await app.workers.wait_for_complete()
         await pilot.pause()
 
-        assert process.killed and process.waited
+        assert process.killed
+        assert process.waited
         assert not list(app.workers)
 
 
@@ -2001,7 +2003,8 @@ async def test_settings_apply_to_the_next_game() -> None:
         help_text = str(app.screen.query_one("#settings-help", Static).render())
         assert "sets the pace" in help_text
         row = str(app.screen.query_one("#setting-1", Static).render())
-        assert "Starting world" in row and "2 · pace 11.2" in row
+        assert "Starting world" in row
+        assert "2 · pace 11.2" in row
         await pilot.press("down", "right")  # walls off
         await pilot.pause()
         assert app.config.walls is True  # a draft until ENTER

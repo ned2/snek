@@ -740,17 +740,22 @@ class TestPositionSetup:
             game.reset(width=20)
 
     @pytest.mark.parametrize(
-        ("width", "height"),
-        [(0, 10), (10, -1), (1.5, 10), (1, 1)],
+        ("width", "height", "error"),
+        [
+            (0, 10, "width must be at least 1"),
+            (10, -1, "height must be at least 1"),
+            (1.5, 10, "width must be an integer"),
+            (1, 1, "board must contain at least 2 cells"),
+        ],
     )
     def test_reset_rejects_invalid_dimensions(
-        self, width: object, height: object
+        self, width: object, height: object, error: str
     ) -> None:
         """Fresh-grid setup uses the same boundary as direct construction."""
         game = Game(width=10, height=10)
         before = (game.width, game.height, list(game.snake), game.food)
 
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match=error):
             game.reset(width=width, height=height)
 
         assert (game.width, game.height, game.snake, game.food) == before
