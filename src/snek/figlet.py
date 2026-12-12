@@ -9,9 +9,9 @@ animated. See ``issues/0001-pyfiglet-abstraction/`` for the design.
 from typing import override
 
 from pyfiglet import figlet_format
-from rich.style import Style
-from rich.text import Text
 from textual.color import Color, Gradient
+from textual.content import Content
+from textual.style import Style
 from textual.timer import Timer
 from textual.widgets import Static
 
@@ -147,15 +147,15 @@ class FigletText(Static):
     def _rebuild(self, *, layout: bool = False) -> None:
         """Render styled figlet lines, optionally invalidating auto-size layout."""
         colors = self._resolve_colors()
-        rendered = Text()
         gradient = self._build_gradient(colors)
         line_count = len(self._lines)
+        parts: list[str | tuple[str, Style]] = []
         for index, line in enumerate(self._lines):
-            style = self._line_style(colors, gradient, index, line_count)
-            rendered.append(line, style=style)
-            if index < line_count - 1:
-                rendered.append("\n")
-        self.update(rendered, layout=layout)
+            if index:
+                parts.append("\n")
+            color = self._line_color(colors, gradient, index, line_count)
+            parts.append(line if color is None else (line, Style(foreground=color)))
+        self.update(Content.assemble(*parts), layout=layout)
 
     @staticmethod
     def _build_gradient(colors: list[Color]) -> Gradient | None:
@@ -163,7 +163,7 @@ class FigletText(Static):
 
         The first color is repeated as the final stop so the gradient loops seamlessly:
         scrolling past the end ramps smoothly back to the start instead of jumping. The
-        visible rows only ever cover the first ``(N-1)/N`` of the cycle (see `_line_style`);
+        visible rows only ever cover the first ``(N-1)/N`` of the cycle (see `_line_color`);
         the closing segment is the off-screen ramp that scrolls in during animation.
         """
         count = len(colors)
@@ -172,22 +172,21 @@ class FigletText(Static):
         cyclic = [*colors, colors[0]]
         return Gradient(*((index / count, color) for index, color in enumerate(cyclic)))
 
-    def _line_style(
+    def _line_color(
         self,
         colors: list[Color],
         gradient: Gradient | None,
         index: int,
         line_count: int,
-    ) -> Style:
-        """Pick the color style for a single art row."""
+    ) -> Color | None:
+        """Pick the color for a single art row, or `None` to inherit the widget's."""
         if gradient is not None:
             # Map rows across the first (N-1)/N of the cyclic gradient so a static render
             # shows colors[0]..colors[-1] in order, leaving the loop-back segment hidden.
             window = (len(colors) - 1) / len(colors)
             position = index / (line_count - 1) if line_count > 1 else 0.0
             position = (position * window + self._offset) % 1.0
-            color = gradient.get_color(position)
-            return Style(color=color.rich_color)
+            return gradient.get_color(position)
         if colors:
-            return Style(color=colors[0].rich_color)
-        return Style()
+            return colors[0]
+        return None

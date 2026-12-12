@@ -48,8 +48,8 @@ def test_solid_color_applies_to_every_row() -> None:
     widget = FigletText("PAUSED", font="doom", colors=["#ff00ff"])
     colors = [Color.parse("#ff00ff")]
     n = len(widget._lines)
-    styles = [widget._line_style(colors, None, i, n) for i in range(n)]
-    assert all(s.color == Color.parse("#ff00ff").rich_color for s in styles)
+    rows = [widget._line_color(colors, None, i, n) for i in range(n)]
+    assert all(row == Color.parse("#ff00ff") for row in rows)
 
 
 def test_gradient_is_cyclic() -> None:
@@ -66,10 +66,10 @@ def test_gradient_static_endpoints() -> None:
     widget = FigletText("SNEK", font="doh", colors=["#00ff00", "#2a2a2a"], animate=True)
     gradient = FigletText._build_gradient([primary, panel])
     n = len(widget._lines)
-    top = widget._line_style([primary, panel], gradient, 0, n).color
-    bottom = widget._line_style([primary, panel], gradient, n - 1, n).color
-    top = Color.from_rich_color(top)
-    bottom = Color.from_rich_color(bottom)
+    top = widget._line_color([primary, panel], gradient, 0, n)
+    bottom = widget._line_color([primary, panel], gradient, n - 1, n)
+    assert top is not None
+    assert bottom is not None
     assert top.rgb == (0, 255, 0)
     assert _distance(bottom, panel) < _distance(bottom, primary)
 
@@ -82,12 +82,7 @@ def test_scroll_has_no_seam() -> None:
     n = len(widget._lines)
 
     def max_adjacent_delta() -> int:
-        rows = [
-            Color.from_rich_color(
-                widget._line_style([primary, panel], gradient, i, n).color
-            )
-            for i in range(n)
-        ]
+        rows = [widget._line_color([primary, panel], gradient, i, n) for i in range(n)]
         return max(_distance(rows[i], rows[i + 1]) for i in range(n - 1))
 
     # Across a full cycle the largest row-to-row jump must stay small (no seam spike).
@@ -213,8 +208,8 @@ async def test_animation_pauses_when_breakpoint_hides_title() -> None:
 def _baked_color(widget: FigletText) -> Color:
     """The concrete color baked into the widget's rendered figlet art."""
     for span in widget.content.spans:
-        if span.style.color is not None:
-            return Color.from_rich_color(span.style.color)
+        if span.style.foreground is not None:
+            return span.style.foreground
     raise AssertionError("no colored span in rendered content")
 
 
