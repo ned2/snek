@@ -92,6 +92,12 @@ def test_parser_accepts_each_registered_strategy(name):
     assert _build_parser().parse_args(["--demo-strategy", name]).demo_strategy == name
 
 
+def test_parser_suggests_a_near_miss_choice(capsys):
+    with pytest.raises(SystemExit):
+        _build_parser().parse_args(["--mode", "clasic"])
+    assert "maybe you meant 'classic'?" in capsys.readouterr().err
+
+
 def test_parser_rejects_unknown_strategy():
     """An unknown strategy is rejected by argparse (exits non-zero)."""
     with pytest.raises(SystemExit):

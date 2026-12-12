@@ -77,25 +77,25 @@ _SEXTANTS_ELSEWHERE: Final = {
     0b111111: "█",
 }
 
-# Patterns the octant block (U+1CD00) leaves out. Code points are escaped, since
-# Python before 3.13 has no names for Unicode 16's.
+# Patterns the octant block (U+1CD00) leaves out. Characters from the newer Symbols
+# for Legacy Computing blocks are named, since many fonts do not show them yet.
 _OCTANTS_ELSEWHERE: Final = {
     0b00000000: " ",
-    0b00000001: "\U0001cea8",  # LEFT HALF UPPER ONE QUARTER BLOCK
-    0b00000010: "\U0001ceab",  # RIGHT HALF UPPER ONE QUARTER BLOCK
-    0b00000011: "\U0001fb82",  # UPPER ONE QUARTER BLOCK
+    0b00000001: "\N{LEFT HALF UPPER ONE QUARTER BLOCK}",
+    0b00000010: "\N{RIGHT HALF UPPER ONE QUARTER BLOCK}",
+    0b00000011: "\N{UPPER ONE QUARTER BLOCK}",
     0b00000101: "▘",
     0b00001010: "▝",
     0b00001111: "▀",
-    0b00010100: "\U0001fbe6",  # MIDDLE LEFT ONE QUARTER BLOCK
-    0b00101000: "\U0001fbe7",  # MIDDLE RIGHT ONE QUARTER BLOCK
-    0b00111111: "\U0001fb85",  # UPPER THREE QUARTERS BLOCK
-    0b01000000: "\U0001cea3",  # LEFT HALF LOWER ONE QUARTER BLOCK
+    0b00010100: "\N{MIDDLE LEFT ONE QUARTER BLOCK}",
+    0b00101000: "\N{MIDDLE RIGHT ONE QUARTER BLOCK}",
+    0b00111111: "\N{UPPER THREE QUARTERS BLOCK}",
+    0b01000000: "\N{LEFT HALF LOWER ONE QUARTER BLOCK}",
     0b01010000: "▖",
     0b01010101: "▌",
     0b01011010: "▞",
     0b01011111: "▛",
-    0b10000000: "\U0001cea0",  # RIGHT HALF LOWER ONE QUARTER BLOCK
+    0b10000000: "\N{RIGHT HALF LOWER ONE QUARTER BLOCK}",
     0b10100000: "▗",
     0b10100101: "▚",
     0b10101010: "▐",

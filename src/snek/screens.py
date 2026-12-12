@@ -1,12 +1,10 @@
 """Screen implementations for the Snek game using Textual's Screen system."""
 
-from __future__ import annotations
-
 import textwrap
 import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, Self, cast, override
 
 from rich.cells import cell_len
 from rich.segment import Segment
@@ -22,7 +20,6 @@ from textual.strip import Strip
 from textual.timer import Timer
 from textual.widget import Widget
 from textual.widgets import Label, Static
-from typing_extensions import Self, override
 
 from . import __version__, clipboard, sprites
 from .config import GameConfig

@@ -6,7 +6,7 @@ Application Development framework.
 
 ## Dependencies
 
-* Python 3.10–3.14
+* Python 3.14 or 3.15
 
 ## Installation
 
@@ -57,7 +57,7 @@ can be listed, with its reason, in `pip-audit-ignore.txt`.
 The pre-push hook runs `make pre-push`: the static checks and tests (`make quick`) on the exact
 revision being pushed, in a temporary detached worktree; run it directly to check `HEAD`. GitHub
 Actions runs the complete gate on every push to `dev` and every pull request, with the tests on
-Python 3.10 to 3.14 on Linux and on 3.10 and 3.14 on macOS.
+Python 3.14 and 3.15 on Linux and macOS.
 
 Development happens on the `dev` branch, and `main` holds the latest release, so open pull
 requests against `dev`.

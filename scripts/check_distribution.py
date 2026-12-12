@@ -1,7 +1,5 @@
 """Reject sensitive local artifacts in built Python distributions."""
 
-from __future__ import annotations
-
 import sys
 import tarfile
 import zipfile

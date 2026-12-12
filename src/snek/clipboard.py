@@ -8,8 +8,6 @@ utility (`wl-copy`/`xclip`/`xsel`/`pbcopy`/`clip`), which writes straight to the
 OS clipboard, and fall back to OSC 52 (the only option over SSH).
 """
 
-from __future__ import annotations
-
 import asyncio
 import os
 import shutil

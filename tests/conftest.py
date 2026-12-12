@@ -37,9 +37,7 @@ def deterministic_snapshot_render_environment(
 
 
 @pytest.hookimpl(hookwrapper=True, tryfirst=True)
-def pytest_sessionfinish(
-    session: pytest.Session, exitstatus: int
-) -> Generator[None, None, None]:
+def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> Generator[None]:
     """Prevent snapshot failure reports from serializing the host environment.
 
     pytest-textual-snapshot renders ``os.environ`` during its own session-finish

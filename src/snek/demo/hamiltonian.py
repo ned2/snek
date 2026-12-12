@@ -30,7 +30,7 @@ established model grid never strands the snake on a stale plan (contract #3 /
 cycle untouched.
 """
 
-from typing_extensions import override
+from typing import override
 
 from ..game import Game
 from ..game_rules import Direction, GameRules, Position

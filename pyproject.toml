@@ -6,7 +6,7 @@ authors = [
 ]
 description = "A terminal-based Snake game built with Textual"
 readme = "README.md"
-requires-python = ">=3.10,<3.15"
+requires-python = ">=3.14,<3.16"
 license = {text = "MIT"}
 license-files = ["LICENSE"]
 keywords = ["snake", "game", "terminal", "tui", "textual"]
@@ -16,11 +16,8 @@ classifiers = [
     "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.10",
-    "Programming Language :: Python :: 3.11",
-    "Programming Language :: Python :: 3.12",
-    "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
     "Topic :: Games/Entertainment",
     "Topic :: Games/Entertainment :: Arcade",
 ]
@@ -29,7 +26,6 @@ dependencies = [
     "pyfiglet>=1.0.4",
     "rich-pixels>=3.0.1,<4",
     "pillow>=12.3.0",
-    "typing-extensions>=4.15.0",
 ]
 
 [project.urls]
@@ -104,10 +100,10 @@ exclude = [
 ]
 
 [tool.ruff]
-target-version = "py310"
+target-version = "py314"
 
 [tool.ruff.lint]
-select = ["E4", "E7", "E9", "F", "I", "B", "RUF", "ANN", "PYI", "blanket-type-ignore"]
+select = ["E4", "E7", "E9", "F", "I", "B", "UP", "RUF", "ANN", "PYI", "blanket-type-ignore"]
 preview = true
 
 [tool.ruff.lint.per-file-ignores]
@@ -147,7 +143,7 @@ precision = 2
 fail_under = 95.0
 
 [tool.ty.environment]
-python-version = "3.10"
+python-version = "3.14"
 
 [tool.ty.analysis]
 strict-generic-narrowing = true

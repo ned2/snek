@@ -37,7 +37,7 @@ class Settings:
         """The value of config field `name`."""
         return self.values.get(name, getattr(self.base, name))
 
-    def with_values(self, **changes: object) -> "Settings":
+    def with_values(self, **changes: object) -> Settings:
         """These settings with config fields changed; not validated."""
         return replace(self, values={**self.values, **changes})
 
