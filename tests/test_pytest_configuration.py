@@ -47,6 +47,9 @@ def _collect_nodeids(cwd: Path, target: Path | str) -> set[str]:
             "pytest",
             "--collect-only",
             "-qq",
+            # Collecting runs no snapshot assertions, so syrupy 7 would report
+            # every snapshot as unused and exit 1.
+            "--snapshot-disable-unused",
             str(target),
         ],
         cwd=cwd,
