@@ -138,7 +138,9 @@ def test_invalid_settings_are_custom_and_say_why() -> None:
     settings = default_settings().with_values(food_type="sprites", cell_scale=1)
     assert mode_of(settings) == CUSTOM
     assert settings.error() == "food sprites need a cell scale of at least 2, got 1"
-    with pytest.raises(ValueError):
+    with pytest.raises(
+        ValueError, match="food sprites need a cell scale of at least 2"
+    ):
         settings.to_config()
 
 

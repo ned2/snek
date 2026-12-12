@@ -210,22 +210,20 @@ def main(argv: list[str] | None = None) -> None:
     mode = next(mode for mode in MODES if mode.key == args.mode)
     settings = apply_mode(default_settings(), mode.name)
     # Flags override the mode only where given.
-    overrides: dict[str, object] = {}
-    for field, value in (
-        ("start_world", args.world),
-        ("world_change", args.world_change),
-        ("foods_per_world", args.foods_per_world),
-        ("palette", args.palette),
-        ("sizing_mode", args.sizing),
-        ("cell_scale", args.scale),
-        ("food_type", args.food),
-        ("start_length", args.start_length),
-        ("walls", args.walls),
-        ("smooth_motion", args.smooth),
-        ("snake_glyphs", args.snake_glyphs),
-    ):
-        if value is not None:
-            overrides[field] = value
+    flags: dict[str, object] = {
+        "start_world": args.world,
+        "world_change": args.world_change,
+        "foods_per_world": args.foods_per_world,
+        "palette": args.palette,
+        "sizing_mode": args.sizing,
+        "cell_scale": args.scale,
+        "food_type": args.food,
+        "start_length": args.start_length,
+        "walls": args.walls,
+        "smooth_motion": args.smooth,
+        "snake_glyphs": args.snake_glyphs,
+    }
+    overrides = {field: value for field, value in flags.items() if value is not None}
     if args.grid is not None:
         overrides["max_grid_width"], overrides["max_grid_height"] = args.grid
     settings = settings.with_values(**overrides)

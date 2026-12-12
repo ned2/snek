@@ -1143,7 +1143,7 @@ class SnakeView(Widget):
             reserve = FRAME_MARGIN if app.config.walls else 0
             avail_cols = max(1, self.size.width - reserve)
             avail_rows = max(1, self.size.height - reserve)
-            game_screen = cast(GameScreen, self.screen)
+            game_screen = _game_screen(self)
             if not self._grid_established:
                 grid_width, grid_height, self._scale = compute_layout(
                     avail_cols, avail_rows, app.config

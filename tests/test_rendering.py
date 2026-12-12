@@ -53,14 +53,14 @@ def _pixels(lines: list[str], glyphs: GlyphSet) -> list[list[bool]]:
     grid: list[list[bool]] = []
     for line in lines:
         patterns = [glyphs.glyphs.index(ch) for ch in line]
-        for r in range(glyphs.rows):
-            grid.append(
-                [
-                    bool(pattern >> (r * glyphs.columns + c) & 1)
-                    for pattern in patterns
-                    for c in range(glyphs.columns)
-                ]
-            )
+        grid.extend(
+            [
+                bool(pattern >> (r * glyphs.columns + c) & 1)
+                for pattern in patterns
+                for c in range(glyphs.columns)
+            ]
+            for r in range(glyphs.rows)
+        )
     return grid
 
 
@@ -274,7 +274,8 @@ class TestFrameBoard:
         assert rows[0] == "┌──────┐"
         assert rows[-1] == "└──────┘"
         for r in rows[1:-1]:
-            assert r[0] == "│" and r[-1] == "│"
+            assert r[0] == "│"
+            assert r[-1] == "│"
 
     def test_walls_draw_a_solid_heavy_frame(self):
         tile = glyph_food_tile("X", "  ", 1)
@@ -284,7 +285,8 @@ class TestFrameBoard:
         assert rows[0] == "┏━━━━━━┓"
         assert rows[-1] == "┗━━━━━━┛"
         for r in rows[1:-1]:
-            assert r[0] == "┃" and r[-1] == "┃"
+            assert r[0] == "┃"
+            assert r[-1] == "┃"
         # Full intensity, unlike the dim frame of a wrapping board.
         assert not framed[0][0].style.dim
         assert frame_board(lines, 6)[0][0].style.dim

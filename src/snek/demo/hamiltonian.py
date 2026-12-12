@@ -187,14 +187,12 @@ class HamiltonianStrategy(DemoStrategy):
         ``w-1 .. 1`` over rows ``1 .. h-1`` are woven as a vertical boustrophedon;
         column 0 is the vertical return spine, oriented to meet the weave's end.
         """
-        assert h % 2 == 0 and h >= 2
-        path: list[Position] = [(0, 0)]
-        for x in range(1, w):
-            path.append((x, 0))
+        assert h % 2 == 0
+        assert h >= 2
+        path: list[Position] = [(x, 0) for x in range(w)]
         if w == 1:
             # Single column: column 0 down rows 1..h-1; wraps top<->bottom on torus.
-            for y in range(1, h):
-                path.append((0, y))
+            path.extend((0, y) for y in range(1, h))
             return path
         last_end_y = None
         for ci, x in enumerate(range(w - 1, 0, -1)):
@@ -204,11 +202,11 @@ class HamiltonianStrategy(DemoStrategy):
             last_end_y = ys[-1]
         # Weave ended at (1, last_end_y); the spine on column 0 starts adjacent.
         if last_end_y == h - 1:
-            for y in range(h - 1, 0, -1):  # (0,h-1) up to (0,1); wraps to (0,0)
-                path.append((0, y))
+            # (0,h-1) up to (0,1); wraps to (0,0)
+            path.extend((0, y) for y in range(h - 1, 0, -1))
         else:  # last_end_y == 1
-            for y in range(1, h):  # (0,1) down to (0,h-1); wraps to (0,0)
-                path.append((0, y))
+            # (0,1) down to (0,h-1); wraps to (0,0)
+            path.extend((0, y) for y in range(1, h))
         return path
 
     def _serpentine_rows(self, w: int, h: int) -> list[Position]:
@@ -217,7 +215,9 @@ class HamiltonianStrategy(DemoStrategy):
         Row 0 runs left->right; rows ``1 .. h-1`` weave back and forth over
         columns ``w-1 .. 1``, ending beside column 0, which returns up to (0, 0).
         """
-        assert h % 2 == 0 and h >= 2 and w >= 2
+        assert h % 2 == 0
+        assert h >= 2
+        assert w >= 2
         path: list[Position] = [(x, 0) for x in range(w)]
         for y in range(1, h):
             xs = range(w - 1, 0, -1) if y % 2 == 1 else range(1, w)

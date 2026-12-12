@@ -103,8 +103,15 @@ exclude = [
 target-version = "py314"
 
 [tool.ruff.lint]
-select = ["E4", "E7", "E9", "F", "I", "B", "UP", "RUF", "ANN", "PYI", "blanket-type-ignore"]
+select = [
+    "E4", "E7", "E9", "F", "I", "B", "UP", "RUF", "ANN", "PYI", "blanket-type-ignore",
+    "C4", "C90", "FURB", "N", "PERF", "PIE", "PT", "PTH", "RET", "SIM",
+]
 preview = true
+
+[tool.ruff.lint.mccabe]
+# The most complex functions today sit at 15; the limit stops them growing.
+max-complexity = 15
 
 [tool.ruff.lint.per-file-ignores]
 "src/snek/app.py" = ["any-type", "mutable-class-default"]
@@ -151,13 +158,20 @@ strict-literal-narrowing = true
 
 [tool.ty.rules]
 blanket-ignore-comment = "error"
+disjoint-cast = "error"
 division-by-zero = "warn"
 dynamic-function-decorator-return = "error"
+invalid-legacy-positional-parameter = "error"
+mismatched-enum-name = "error"
+mismatched-namedtuple-name = "error"
+mismatched-sentinel-name = "error"
+missing-direct-dependency = "error"
 missing-override-decorator = "error"
 missing-type-argument = "error"
 possibly-missing-attribute = "warn"
 possibly-missing-import = "warn"
 possibly-unresolved-reference = "warn"
+redundant-condition-strict = "error"
 unsound-assignment = "error"
 unsound-return = "error"
 unsound-yield = "error"
