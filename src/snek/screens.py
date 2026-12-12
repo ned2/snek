@@ -276,6 +276,11 @@ class GameScreen(Screen[None]):
         # `hold_for_size`); the loop stays stopped until there is room.
         self._held: bool = False
 
+    @property
+    def snake_view(self) -> SnakeView:
+        """The board, which `compose` creates once for the life of the screen."""
+        return self.query_one(SnakeView)
+
     @override
     def compose(self) -> ComposeResult:
         """Compose the game screen.
@@ -322,7 +327,7 @@ class GameScreen(Screen[None]):
         """How many increments the board draws each step in: 1 means whole cells."""
         if interval < _MIN_SMOOTH_FRAMES * _FRAME_INTERVAL:
             return 1
-        return self.query_one(SnakeView).motion_units()
+        return self.snake_view.motion_units()
 
     def _arm(self) -> None:
         """Schedule the next wake; the only place that creates loop timers.
@@ -421,7 +426,7 @@ class GameScreen(Screen[None]):
         """Update the board, part way through the current step when interpolating."""
         interval = _snake_app(self).game.current_interval
         motion = self._motion if self._substeps(interval) > 1 else None
-        self.query_one(SnakeView).update_board(motion, self._clock.progress(interval))
+        self.snake_view.update_board(motion, self._clock.progress(interval))
 
     def _advance_clock(self) -> None:
         """Credit the step clock with the wall time since the previous wake."""
@@ -435,7 +440,7 @@ class GameScreen(Screen[None]):
         if self._step() is not None:
             self._motion = None
             self._sync_reactives()
-            self.query_one(SnakeView).update_board()
+            self.snake_view.update_board()
 
     def _step(self) -> StepResult | None:
         """Advance the model one step; return None once the game has ended."""
@@ -457,7 +462,7 @@ class GameScreen(Screen[None]):
             # any part-drawn step so the final board is whole.
             self._disarm()
             self._motion = None
-            self.query_one(SnakeView).update_board()
+            self.snake_view.update_board()
             # Push a FRESH modal instance (not the registered singleton) so its
             # compose() re-reads the current game: the win/death banner and the
             # final food count reflect *this* game, not a cached earlier one.
@@ -568,7 +573,7 @@ class GameScreen(Screen[None]):
         self._sync_reactives()
         # Update theme to the starting world before refreshing view
         app.show_world(app.game.current_world)
-        self.query_one(SnakeView).refresh()
+        self.snake_view.refresh()
 
     def establish_grid(self, width: int, height: int, cell_scale: int) -> None:
         """Establish dimensions from the first layout before play begins.
@@ -602,11 +607,11 @@ class GameScreen(Screen[None]):
         self.demo_ai = make_demo_ai(app.game, app.demo_strategy) if demo else None
         if self.is_mounted:
             # Settings may have changed the layout since the last game.
-            self.query_one(SnakeView).relayout()
+            self.snake_view.relayout()
             self._restart_loop()
             app.show_world(app.game.current_world)
             self._sync_reactives()
-            self.query_one(SnakeView).refresh()
+            self.snake_view.refresh()
 
 
 class PauseModal(ModalScreen[None]):
@@ -693,7 +698,7 @@ class DiagnosticsModal(ModalScreen[None]):
         game = app.game
         config = app.config
         game_screen = _game_screen(self)
-        view = game_screen.query_one(SnakeView)
+        view = game_screen.snake_view
 
         # `None` entries render as blank spacer lines between sections.
         rows: list[tuple[str, str] | None] = [
