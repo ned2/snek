@@ -1,7 +1,7 @@
 """Safety helpers for pytest-textual-snapshot failure reports."""
 
 import os
-from collections.abc import Iterator, MutableMapping
+from collections.abc import Generator, Iterator, MutableMapping
 from contextlib import contextmanager
 
 SNAPSHOT_OPERATIONAL_ENVIRONMENT = frozenset(
@@ -51,7 +51,7 @@ class _NonReportingEnvironment(MutableMapping[str, str]):
 
 
 @contextmanager
-def sanitized_snapshot_environment() -> Iterator[None]:
+def sanitized_snapshot_environment() -> Generator[None]:
     """Hide all values while preserving the plugin's operational lookups."""
     original_environment = os.environ
     operational_environment = {

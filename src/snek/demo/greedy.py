@@ -11,7 +11,7 @@ enough ahead to keep one. Still honours contract #1 (when every move collides it
 dies forward on a legal direction rather than returning `None`).
 """
 
-from typing_extensions import override
+from typing import override
 
 from ..game_rules import Direction
 from ._helpers import blocked_cells, board_distance, legal_turns, neighbour

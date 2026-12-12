@@ -56,6 +56,8 @@ def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="snek",
         description="Snek — a terminal Snake game with progressive Unicode worlds.",
+        # Python 3.15's default; set so 3.14 also suggests a near-miss choice.
+        suggest_on_error=True,
     )
     parser.add_argument(
         "--mode",

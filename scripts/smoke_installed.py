@@ -1,7 +1,5 @@
 """Smoke-test application resources from an installed Snek distribution."""
 
-from __future__ import annotations
-
 import asyncio
 from importlib.resources import files
 

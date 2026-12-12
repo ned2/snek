@@ -1,7 +1,5 @@
 """Regression tests for the local quality-gate lifecycle (Makefile and helpers)."""
 
-from __future__ import annotations
-
 import shlex
 import shutil
 import subprocess

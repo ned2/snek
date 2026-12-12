@@ -7,8 +7,6 @@ that revision's own ``make quick`` there. Without ``PRE_COMMIT_TO_REF`` it check
 rest of the gate (audit, packaging) and the other Python versions run in CI.
 """
 
-from __future__ import annotations
-
 import os
 import subprocess
 import sys

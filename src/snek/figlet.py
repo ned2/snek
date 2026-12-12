@@ -6,13 +6,14 @@ which capped us at ``textual<6``). ``FigletText`` renders text as figlet ASCII-a
 animated. See ``issues/0001-pyfiglet-abstraction/`` for the design.
 """
 
+from typing import override
+
 from pyfiglet import figlet_format
 from rich.style import Style
 from rich.text import Text
 from textual.color import Color, Gradient
 from textual.timer import Timer
 from textual.widgets import Static
-from typing_extensions import override
 
 # Fraction of the gradient scrolled per animation frame, and the animation frame rate.
 _ANIMATION_STEP = 0.02

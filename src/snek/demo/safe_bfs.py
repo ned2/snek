@@ -21,8 +21,7 @@ the snake never coasts straight into its own body.
 """
 
 from collections import deque
-
-from typing_extensions import override
+from typing import override
 
 from ..game_rules import Direction, Position
 from ._helpers import (
