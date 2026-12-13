@@ -67,9 +67,9 @@ requests against `dev`.
 
 The reasons behind Snek's design (how screens, timing, rendering, modes and worlds work, and the
 alternatives that were rejected) are recorded as architecture decision records in
-[docs/adr/](docs/adr/). Read the relevant one before changing an area it covers, and add one for a
-new decision that is hard to reverse. Coding agents get their working rules from
-[AGENTS.md](AGENTS.md).
+[docs/adr/](https://github.com/ned2/snek/tree/main/docs/adr). Read the relevant one before
+changing an area it covers, and add one for a new decision that is hard to reverse. Coding agents
+get their working rules from [AGENTS.md](https://github.com/ned2/snek/blob/main/AGENTS.md).
 
 ## Usage
 
