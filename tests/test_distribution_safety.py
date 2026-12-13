@@ -184,6 +184,8 @@ def test_hatch_build_excludes_local_artifacts(tmp_path: Path) -> None:
         ".quality/dist/snek_tui-0.0.0.tar.gz",
         "src/snek/snapshot_report-nested.html",
         "src/snek/.env.nested",
+        ".claude/settings.local.json",
+        ".claude/worktrees/agent/README.md",
     ]
     for relative_path in decoy_paths:
         decoy_path = project_path / relative_path
