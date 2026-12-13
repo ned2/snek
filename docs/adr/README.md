@@ -18,6 +18,7 @@ docstrings describe what it does, and [README.md](../../README.md) describes how
 | [0010](0010-sprite-food-scale-and-size-hold.md) | Sprite food needs cell scale 2; a too-small terminal holds the game |
 | [0011](0011-make-lifecycle-interface.md) | Make is the development lifecycle interface |
 | [0012](0012-snake-narrower-than-its-cells.md) | Draw the snake narrower than its cells, in pixels finer than a character |
+| [0013](0013-publish-from-tags.md) | Publish releases from tags, with PyPI trusted publishing |
 
 ## When to write one
 
