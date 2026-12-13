@@ -63,6 +63,22 @@ Python 3.14 and 3.15 on Linux and macOS.
 Development happens on the `dev` branch, and `main` holds the latest release, so open pull
 requests against `dev`.
 
+### Releasing
+
+A release is a `v*` tag on `main`. Pushing the tag runs the
+[publish workflow](https://github.com/ned2/snek/blob/main/.github/workflows/publish.yml), which
+checks that the tag names the project's version and is on `main`, runs `make quality`, and uploads
+the files it built to PyPI with trusted publishing, so no PyPI token is needed
+([ADR 0013](https://github.com/ned2/snek/blob/main/docs/adr/0013-publish-from-tags.md)).
+
+1. On `dev`, commit the version bump (`pyproject.toml`, `snek.__version__` and the project's own
+   entry in `uv.lock`), push it, and wait for CI to pass.
+2. Fast-forward `main` to that commit: `git push origin <commit>:main`.
+3. Tag it and push the tag: `git tag -a vX.Y.Z <commit> -m "Snek X.Y.Z"`, then
+   `git push origin vX.Y.Z`.
+4. Once the publish workflow has succeeded, create the GitHub release from the tag, with notes
+   written for players.
+
 ### Design decisions
 
 The reasons behind Snek's design (how screens, timing, rendering, modes and worlds work, and the
