@@ -24,6 +24,7 @@ classifiers = [
 dependencies = [
     "textual>=8.2.8",
     "pyfiglet>=1.0.4",
+    "rich>=14.2.0",
     "rich-pixels>=3.0.1,<4",
     "pillow>=12.3.0",
 ]
