@@ -1487,7 +1487,7 @@ requires-dist = [
 dev = [
     { name = "actionlint-py", specifier = ">=1.7.12.25" },
     { name = "coverage", extras = ["toml"], specifier = ">=7.0.0" },
-    { name = "hatchling", specifier = ">=1.26" },
+    { name = "hatchling", specifier = ">=1.27" },
     { name = "pip-audit", specifier = ">=2.10.1" },
     { name = "pre-commit", specifier = ">=4.6.1" },
     { name = "pytest", specifier = ">=9.0" },
