@@ -65,7 +65,7 @@ requests against `dev`.
 
 ### Releasing
 
-A release is a `v*` tag on `main`. Pushing the tag runs the
+A release is a version tag on `main`, such as `v0.3.0`. Pushing the tag runs the
 [publish workflow](https://github.com/ned2/snek/blob/main/.github/workflows/publish.yml), which
 checks that the tag names the project's version and is on `main`, runs `make quality`, and uploads
 the files it built to PyPI with trusted publishing, so no PyPI token is needed

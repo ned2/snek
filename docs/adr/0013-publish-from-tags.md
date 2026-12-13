@@ -8,13 +8,13 @@ go wrong: a working checkout's `.quality/dist/` held stale files under the relea
 and an sdist built there packed untracked files. PyPI never accepts a filename twice, so either
 mistake would have been permanent.
 
-A release is now a `v*` tag on `main`. `.github/workflows/publish.yml` checks that the tag names
-`project.version` and points at a commit on `main`, runs `make quality` on that commit in a clean
-checkout, and uploads the files that run built. It authenticates with PyPI trusted publishing:
-PyPI trusts this repository's workflow and `pypi` environment, and exchanges the job's OpenID
-Connect token for an upload token that lasts minutes. No PyPI token is stored in GitHub or on a
-developer's machine. Only the upload job holds `id-token: write`; the build job reads the
-repository and nothing else.
+A release is now a version tag on `main`, such as `v0.3.0`. Pushing a tag matching `v[0-9]*` runs
+`.github/workflows/publish.yml`, which checks that the tag names `project.version` and points at a
+commit on `main`, runs `make quality` on that commit in a clean checkout, and uploads the files
+that run built. It authenticates with PyPI trusted publishing: PyPI trusts this repository's
+workflow and `pypi` environment, and exchanges the job's OpenID Connect token for an upload token
+that lasts minutes. No PyPI token is stored in GitHub or on a developer's machine. Only the upload
+job holds `id-token: write`; the build job reads the repository and nothing else.
 
 ## Considered options
 
@@ -31,7 +31,13 @@ repository and nothing else.
 
 - Publishing needs one-time setup outside the repository: a trusted publisher on PyPI for
   `snek-tui` (`ned2/snek`, workflow `publish.yml`, environment `pypi`) and a GitHub environment
-  named `pypi`, which can also require an approval before the upload runs.
+  named `pypi`, which can also require an approval before the upload runs. PyPI's publisher
+  must name the environment: left blank, it would also trust a run that skipped it.
+- The workflow trigger, the `pypi` environment's deployment rule and the tag ruleset all use
+  `v[0-9]*`. It matches release and pre-release tags but not other names starting with `v`,
+  and it means the same in all three, whose pattern syntaxes differ. A stricter pattern such as
+  `v[0-9]+.[0-9]+.[0-9]+` would work only in the trigger and would exclude pre-releases. The
+  exact check against `project.version` is what guards publishing.
 - Renaming `publish.yml` or the `pypi` environment breaks publishing until PyPI's trusted
   publisher is changed to match.
 - The workflow checks that the tag is on `main`, not that CI passed there. The release procedure

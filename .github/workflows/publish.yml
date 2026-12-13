@@ -1,11 +1,13 @@
-# Publish a release to PyPI when its v* tag is pushed, with trusted publishing (ADR 0013): PyPI
+# Publish a release to PyPI when its version tag is pushed, with trusted publishing (ADR 0013): PyPI
 # trusts this workflow's identity, so no API token is stored anywhere. The tagged commit must
 # be on main and pass the full gate; the files the gate builds are the ones uploaded.
 name: publish
 
 on:
   push:
-    tags: ["v*"]
+    # Version tags only, such as v0.3.0 or v1.0.0rc1, not every tag starting with v. The `pypi`
+    # environment's deployment rule and the tag ruleset use the same pattern.
+    tags: ["v[0-9]*"]
 
 permissions: {}
 
