@@ -3,6 +3,7 @@
 import argparse
 from dataclasses import replace
 
+from . import __version__
 from .app import SnakeApp
 from .config import (
     FOOD_TYPES,
@@ -58,6 +59,9 @@ def _build_parser() -> argparse.ArgumentParser:
         description="Snek — a terminal Snake game with progressive Unicode worlds.",
         # Python 3.15's default; set so 3.14 also suggests a near-miss choice.
         suggest_on_error=True,
+    )
+    parser.add_argument(
+        "--version", action="version", version=f"%(prog)s {__version__}"
     )
     parser.add_argument(
         "--mode",

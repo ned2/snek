@@ -118,8 +118,9 @@ number of moves a second, so a board with big cells (such as Arcade's) runs a li
 screen than its pace.
 
 Other flags override single settings of the mode, such as `--no-walls` or `--food glyphs`; run
-`snek --help` for them all. Demo strategy choices are `floodfill` (the default), `greedy`,
-`safe-bfs`, and `hamiltonian`. Select one before pressing D with, for example:
+`snek --help` for them all, or `snek --version` for the installed version. Demo strategy choices
+are `floodfill` (the default), `greedy`, `safe-bfs`, and `hamiltonian`. Select one before
+pressing D with, for example:
 
     snek --demo-strategy hamiltonian
 

@@ -2,6 +2,7 @@
 
 import pytest
 
+from snek import __version__
 from snek.app import SnakeApp
 from snek.cli import _build_parser, main
 from snek.config import default_config
@@ -96,6 +97,13 @@ def test_parser_suggests_a_near_miss_choice(capsys):
     with pytest.raises(SystemExit):
         _build_parser().parse_args(["--mode", "clasic"])
     assert "maybe you meant 'classic'?" in capsys.readouterr().err
+
+
+def test_version_flag_prints_the_installed_version(capsys):
+    with pytest.raises(SystemExit) as exit_info:
+        _build_parser().parse_args(["--version"])
+    assert exit_info.value.code == 0
+    assert capsys.readouterr().out == f"snek {__version__}\n"
 
 
 def test_parser_rejects_unknown_strategy():
