@@ -94,10 +94,10 @@ uv run textual run --dev snek.app:SnakeApp  # Run with dev tools
 them and gives the format. Read the ADR before changing the area it covers: screens and
 navigation, the model→view `StepResult`, the logical grid and cell scale, step timing, board
 rendering, the snake's shape and glyphs, interpolated motion, modes and settings, worlds and
-pace, Classic's Nokia defaults, sprite food, releasing and publishing to PyPI, or development tools. A change that
-alters a recorded decision updates or supersedes its ADR in the same change. A new decision
-that is hard to reverse, surprising without context, and the result of a real trade-off gets a
-new ADR.
+pace, Classic's Nokia defaults, sprite food, releasing and publishing to PyPI, or development
+tools. A change that alters a recorded decision updates or supersedes its ADR in the same
+change. A new decision that is hard to reverse, surprising without context, and the result of a
+real trade-off gets a new ADR.
 
 A change to player-facing behaviour (modes, worlds, controls, flags, settings) updates
 [README.md](README.md) in the same change.
@@ -156,7 +156,8 @@ the UI thread.
 ## Code Conventions
 
 - Follow PEP8 formatting guidelines
-- Always use type hints for function arguments and return values
+- Always use type hints for function arguments and return values (tests are exempt: ruff's
+  `ANN` rules skip `tests/`, and ty does not check them)
 - Use standard Python types (`list`, `dict`, `tuple`) instead of `typing` module equivalents
 - Use `textwrap.dedent()` for multiline strings to maintain proper indentation
 

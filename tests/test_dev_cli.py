@@ -51,6 +51,8 @@ def test_bench_json_records_the_settings_and_every_game():
         "max_steps": 15_000,
     }
     assert len(data["games"]) == 4 * 3 * 2
+    assert "seconds" not in data["games"][0]
+    assert "seconds" not in data["summaries"][0]
     assert [s["strategy"] for s in data["summaries"]] == ["hamiltonian"]
     assert data["summaries"][0]["solves"] == 24
 
@@ -121,3 +123,17 @@ def test_the_entry_point_runs_the_app(monkeypatch, capsys):
         main()
     assert exit_info.value.code == 0
     assert "demo" in capsys.readouterr().out
+
+
+def test_bench_json_is_the_same_for_identical_runs():
+    args = (
+        "greedy",
+        "hamiltonian",
+        "--grid",
+        "5x3",
+        "--start",
+        "all",
+        "--max-steps",
+        "200",
+    )
+    assert _bench("--json", *args) == _bench("--json", *args)

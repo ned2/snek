@@ -94,8 +94,8 @@ class Game:
             validate_dimensions(width, height)
         board_width = self.width if width is None else width
         board_height = self.height if height is None else height
-        if start is not None and not (
-            0 <= start[0] < board_width and 0 <= start[1] < board_height
+        if start is not None and not GameRules.on_board(
+            start, board_width, board_height
         ):
             raise ValueError(
                 f"start {start} is outside the {board_width}x{board_height} board"
@@ -330,8 +330,7 @@ class Game:
 
     def _is_valid_position(self, position: Position) -> bool:
         """Check if a position is within grid bounds."""
-        x, y = position
-        return 0 <= x < self.width and 0 <= y < self.height
+        return GameRules.on_board(position, self.width, self.height)
 
     def set_snake_position(self, positions: list[Position]) -> None:
         """Set snake position for testing."""

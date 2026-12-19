@@ -7,7 +7,7 @@ number of worker processes, so a death in a summary can be replayed exactly.
 import random
 import statistics
 import time
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from itertools import starmap
@@ -117,12 +117,12 @@ def run(
     starts: Sequence[Position | None],
     max_steps: int = DEFAULT_MAX_STEPS,
     jobs: int = 1,
-    on_strategy_done: Callable[[str, list[GameRecord]], None] | None = None,
+    on_game_done: Callable[[GameRecord], None] | None = None,
 ) -> list[GameRecord]:
     """Play every seed from every start with every strategy, in `jobs` processes.
 
     The records come back in the same order for any `jobs`: by strategy, then start, then
-    seed.
+    seed. `on_game_done` hears about each game as it finishes, in that order.
     """
     unknown = sorted(set(strategies) - set(STRATEGIES))
     if unknown:
@@ -132,16 +132,16 @@ def run(
     records: list[GameRecord] = []
     executor = ProcessPoolExecutor(max_workers=jobs) if jobs > 1 else None
     try:
-        for strategy in strategies:
-            specs = [
-                GameSpec(strategy, board, seed, start, max_steps)
-                for start in starts
-                for seed in seeds
-            ]
-            done = _play_all(specs, executor, jobs)
-            records.extend(done)
-            if on_strategy_done is not None:
-                on_strategy_done(strategy, done)
+        specs = [
+            GameSpec(strategy, board, seed, start, max_steps)
+            for strategy in strategies
+            for start in starts
+            for seed in seeds
+        ]
+        for record in _play_all(specs, executor, jobs):
+            records.append(record)
+            if on_game_done is not None:
+                on_game_done(record)
     finally:
         if executor is not None:
             executor.shutdown()
@@ -150,13 +150,13 @@ def run(
 
 def _play_all(
     specs: list[GameSpec], executor: ProcessPoolExecutor | None, jobs: int
-) -> list[GameRecord]:
+) -> Iterator[GameRecord]:
     """Play the games here, or spread them across the executor's `jobs` workers."""
     if executor is None:
-        return [play_game(spec) for spec in specs]
-    # A few chunks per worker: few enough to keep pickling cheap, enough to balance load.
-    chunksize = max(1, len(specs) // (4 * jobs))
-    return list(executor.map(play_game, specs, chunksize=chunksize))
+        return map(play_game, specs)
+    # Small chunks keep progress flowing; more than one game each keeps pickling cheap.
+    chunksize = max(1, min(8, len(specs) // (8 * jobs)))
+    return executor.map(play_game, specs, chunksize=chunksize)
 
 
 def summarise(records: Iterable[GameRecord]) -> list[Summary]:

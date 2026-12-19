@@ -55,14 +55,14 @@ def test_the_usual_start_is_recorded_and_replays_when_named():
 
 
 def test_run_plays_every_strategy_start_and_seed_in_order():
-    done: list[tuple[str, int]] = []
+    heard: list[bench.GameRecord] = []
     records = bench.run(
         ["greedy", "hamiltonian"],
         WALLED,
         seeds=[4, 5],
         starts=[(0, 0), (2, 1)],
         max_steps=50,
-        on_strategy_done=lambda name, games: done.append((name, len(games))),
+        on_game_done=heard.append,
     )
     assert [(r.strategy, r.start, r.seed) for r in records] == [
         (strategy, start, seed)
@@ -70,14 +70,16 @@ def test_run_plays_every_strategy_start_and_seed_in_order():
         for start in ((0, 0), (2, 1))
         for seed in (4, 5)
     ]
-    assert done == [("greedy", 4), ("hamiltonian", 4)]
+    assert heard == records
 
 
 def test_run_gives_the_same_games_in_worker_processes():
     args = (["greedy", "floodfill"], WALLED, [0, 1, 2], bench.all_cells(WALLED), 200)
     serial = bench.run(*args, jobs=1)
-    parallel = bench.run(*args, jobs=2)
+    heard: list[bench.GameRecord] = []
+    parallel = bench.run(*args, jobs=2, on_game_done=heard.append)
     assert _without_time(parallel) == _without_time(serial)
+    assert heard == parallel
 
 
 @pytest.mark.parametrize(
