@@ -93,8 +93,9 @@ class Game:
             if cell_scale < 1:
                 raise ValueError(f"cell_scale must be at least 1, got {cell_scale}")
             self.cell_scale = cell_scale
-        mid = (self.width // 2, self.height // 2)
-        self.snake = [mid]
+        # The snake starts a quarter of the way across, half way down, heading right, so on every
+        # board three quarters of the width lies ahead of it.
+        self.snake = [(self.width // 4, self.height // 2)]
         # The snake starts as one cell and grows in to `config.start_length`: its
         # tail stays put for that many more steps. Growing in from a single cell
         # needs no room on any board, and the body is always a path the head
