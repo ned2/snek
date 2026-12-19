@@ -7,7 +7,7 @@ import subprocess
 import sys
 import tarfile
 import zipfile
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 import pytest
 
@@ -205,3 +205,9 @@ def test_hatch_build_excludes_local_artifacts(tmp_path: Path) -> None:
 
     archives = [*output_path.glob("*.tar.gz"), *output_path.glob("*.whl")]
     check_distribution_archives(archives)
+
+    # The wheel holds the game alone: no development tools (tools/snek-dev), tests or gate.
+    (wheel,) = output_path.glob("*.whl")
+    with zipfile.ZipFile(wheel) as archive:
+        top_levels = {PurePosixPath(name).parts[0] for name in archive.namelist()}
+    assert {name for name in top_levels if not name.endswith(".dist-info")} == {"snek"}

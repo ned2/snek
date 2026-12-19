@@ -55,7 +55,7 @@ check: lock-check lint format-check typecheck workflow-lint ## Static checks: lo
 test: ## All tests with branch coverage, enforcing the coverage floor
 	@mkdir -p $(QUALITY)
 	$(COVERAGE) $(UV_RUN) pytest --quiet -n auto --maxprocesses=8 --dist=load \
-		--cov=src/snek --cov-branch --cov-report=
+		--cov=src/snek --cov=tools/snek-dev/src/snek_dev --cov-branch --cov-report=
 	$(COVERAGE) $(UV_RUN) coverage report
 
 audit: ## Audit the locked runtime dependencies for known vulnerabilities

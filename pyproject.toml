@@ -54,7 +54,15 @@ dev = [
     "pytest-xdist>=3.8.0",
     "zizmor>=1.33.1",
     "actionlint-py>=1.7.12.25",
+    "snek-dev",
 ]
+
+[tool.uv.workspace]
+# Development tools (see docs/adr/0014-development-tools-in-tools.md); never published.
+members = ["tools/snek-dev"]
+
+[tool.uv.sources]
+snek-dev = { workspace = true }
 
 [build-system]
 requires = ["hatchling >= 1.27"]
@@ -105,6 +113,8 @@ exclude = [
 
 [tool.ruff]
 target-version = "py314"
+# First-party code, for import sorting.
+src = [".", "src", "tools/snek-dev/src"]
 
 [tool.ruff.lint]
 select = [
@@ -126,7 +136,7 @@ max-complexity = 15
 "tests/snapshot_safety.py" = ["assignment-to-os-environ"]
 
 [tool.coverage.run]
-source = ["src"]
+source = ["src", "tools/snek-dev/src"]
 branch = true
 omit = [
     "tests/*",

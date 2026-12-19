@@ -1,0 +1,25 @@
+[project]
+name = "snek-dev"
+# Never published: PyPI rejects any upload carrying the "Private" classifier.
+version = "0.0.0"
+description = "Development tools for Snek (the snek-dev command)"
+requires-python = ">=3.14,<3.16"
+classifiers = ["Private :: Do Not Upload"]
+dependencies = [
+    "snek-tui",
+    "rich>=14.2.0",
+    "typer>=0.29.5",
+]
+
+[project.scripts]
+snek-dev = "snek_dev.cli:main"
+
+[tool.uv.sources]
+snek-tui = { workspace = true }
+
+[build-system]
+requires = ["hatchling >= 1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/snek_dev"]
