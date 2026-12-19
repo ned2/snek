@@ -66,7 +66,12 @@ uv run ruff format                # Format the codebase
 make quality                      # Run the complete quality gate (CI runs it on every push)
 make quick                        # Static checks and tests: what the pre-push hook runs
 make help                         # List the individual gate stages (check, test, audit, ...)
+uv run snek-dev --help            # Development tools, e.g. `snek-dev demo bench` for strategies
 ```
+
+Development tools belong in the `snek-dev` package under `tools/snek-dev/`, one area per command
+group; scripts the quality gate runs belong in `tools/gate/` and use only the standard library
+(see ADR 0014).
 
 **Coverage Testing:**
 
@@ -89,7 +94,7 @@ uv run textual run --dev snek.app:SnakeApp  # Run with dev tools
 them and gives the format. Read the ADR before changing the area it covers: screens and
 navigation, the model→view `StepResult`, the logical grid and cell scale, step timing, board
 rendering, the snake's shape and glyphs, interpolated motion, modes and settings, worlds and
-pace, Classic's Nokia defaults, sprite food, or releasing and publishing to PyPI. A change that
+pace, Classic's Nokia defaults, sprite food, releasing and publishing to PyPI, or development tools. A change that
 alters a recorded decision updates or supersedes its ADR in the same change. A new decision
 that is hard to reverse, surprising without context, and the result of a real trade-off gets a
 new ADR.

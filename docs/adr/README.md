@@ -19,6 +19,7 @@ docstrings describe what it does, and [README.md](../../README.md) describes how
 | [0011](0011-make-lifecycle-interface.md) | Make is the development lifecycle interface |
 | [0012](0012-snake-narrower-than-its-cells.md) | Draw the snake narrower than its cells, in pixels finer than a character |
 | [0013](0013-publish-from-tags.md) | Publish releases from tags, with PyPI trusted publishing |
+| [0014](0014-development-tools-in-tools.md) | Development tools live in `tools/`, apart from the game |
 
 ## When to write one
 

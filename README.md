@@ -63,6 +63,26 @@ Python 3.14 and 3.15 on Linux and macOS.
 Development happens on the `dev` branch, and `main` holds the latest release, so open pull
 requests against `dev`.
 
+### Development tools
+
+`uv sync --locked` also installs `snek-dev`, a command for developing Snek that is never published
+([ADR 0014](https://github.com/ned2/snek/blob/main/docs/adr/0014-development-tools-in-tools.md)).
+`uv run snek-dev --help` lists its commands.
+
+`snek-dev demo bench` compares the demo strategies: it plays seeded games with each one, with no
+screen, and reports how many filled the board, died or ran out of steps, and how much food they
+ate. It plays Classic's board and rules unless `--mode` or the flags overriding it (`--grid`,
+`--walls/--no-walls`, `--start-length`) say otherwise; boards smaller than the game allows on
+screen are fine. For example:
+
+    uv run snek-dev demo bench hamiltonian floodfill --seeds 100
+    uv run snek-dev demo bench hamiltonian --grid 7x3 --no-walls --start all
+
+`--start all` plays every seed from every cell of the board, not just the usual starting cell.
+Games run in parallel, one process per core unless `--jobs` says otherwise, and give the same
+results either way. After the table, each strategy that died gets a command replaying its first
+death; `--json` prints every game instead.
+
 ### Releasing
 
 A release is a version tag on `main`, such as `v0.3.0`. Pushing the tag runs the
