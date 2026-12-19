@@ -48,7 +48,7 @@ class TestGameInitialization:
         assert game.width == game.config.default_grid_width
         assert game.height == game.config.default_grid_height
         assert len(game.snake) == 1
-        assert game.snake[0] == (game.width // 2, game.height // 2)
+        assert game.snake[0] == (game.width // 4, game.height // 2)
         assert game.direction == Direction.RIGHT
         assert game.foods_eaten == 0
         assert game.game_over is False
@@ -83,7 +83,7 @@ class TestGameInitialization:
         game = Game(width=30, height=20)
         assert game.width == 30
         assert game.height == 20
-        assert game.snake[0] == (15, 10)  # Center position
+        assert game.snake[0] == (7, 10)  # A quarter across, half way down
 
     def test_none_dimensions_fall_back_independently(self):
         """Only `None` selects a default; an explicit peer dimension is retained."""
@@ -145,7 +145,7 @@ class TestGameInitialization:
         assert game.foods_eaten == 0
         assert game.game_over is False
         assert len(game.snake) == 1
-        assert game.snake[0] == (game.width // 2, game.height // 2)
+        assert game.snake[0] == (game.width // 4, game.height // 2)
 
 
 class TestFoodPlacement:
@@ -725,7 +725,7 @@ class TestPositionSetup:
         game.reset(width=20, height=12)
 
         assert (game.width, game.height) == (20, 12)
-        assert game.snake == [(10, 6)]
+        assert game.snake == [(5, 6)]
         assert game.food not in game.snake
         assert game.foods_eaten == 0
         assert game.game_over is False
@@ -882,7 +882,7 @@ class TestGrowIn:
 
     def test_starts_as_one_cell_with_the_rest_to_grow(self):
         game = Game(width=20, height=11)
-        assert game.snake == [(10, 5)]
+        assert game.snake == [(5, 5)]
         assert game.pending_growth == game.config.start_length - 1 == 7
 
     def test_tail_stays_put_until_the_start_length(self):
@@ -927,7 +927,7 @@ class TestGrowIn:
             game.turn(turn)
             game.step()
         # Four cells in a square, with the tail beside the head.
-        assert game.snake == [(9, 5), (9, 6), (10, 6), (10, 5)]
+        assert game.snake == [(4, 5), (4, 6), (5, 6), (5, 5)]
         assert game.pending_growth == 4
         game.turn(Direction.RIGHT)
         assert game.step().game_over

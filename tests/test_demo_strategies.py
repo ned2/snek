@@ -445,9 +445,9 @@ def test_no_strategy_enters_a_tail_that_is_growing_in(name):
     for turn in (Direction.DOWN, Direction.LEFT, Direction.UP):
         game.turn(turn)
         game.step()
-    assert game.snake == [(9, 5), (9, 6), (10, 6), (10, 5)]
+    assert game.snake == [(4, 5), (4, 6), (5, 6), (5, 5)]
     assert game.pending_growth > 0
-    game.set_food_position((11, 5))
+    game.set_food_position((6, 5))
     direction = STRATEGIES[name](game).get_next_direction()
     assert direction is not None
     game.turn(direction)
