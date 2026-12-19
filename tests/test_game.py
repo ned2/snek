@@ -885,6 +885,30 @@ class TestGrowIn:
         assert game.snake == [(5, 5)]
         assert game.pending_growth == game.config.start_length - 1 == 7
 
+    def test_reset_can_start_the_snake_elsewhere(self):
+        """Tools and tests play from any cell; the snake still grows in."""
+        game = Game(width=7, height=3)
+        for start in [(x, y) for y in range(3) for x in range(7)]:
+            game.reset(start=start)
+            assert game.snake == [start]
+            assert game.direction == Direction.RIGHT
+            assert game.pending_growth == game.config.start_length - 1
+            assert game.food != start
+
+    @pytest.mark.parametrize("start", [(7, 1), (0, 3), (-1, 0)])
+    def test_reset_rejects_a_start_off_the_board(self, start):
+        game = Game(width=7, height=3)
+        before = (game.width, game.height, list(game.snake), game.food)
+
+        with pytest.raises(ValueError, match="outside the 7x3 board"):
+            game.reset(start=start)
+        assert (game.width, game.height, game.snake, game.food) == before
+
+    def test_reset_checks_the_start_against_a_fresh_grid(self):
+        game = Game(width=7, height=3)
+        game.reset(width=20, height=11, start=(19, 10))
+        assert game.snake == [(19, 10)]
+
     def test_tail_stays_put_until_the_start_length(self):
         game = Game(width=20, height=11)
         game.set_food_position((0, 0))  # off the path

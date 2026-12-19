@@ -75,6 +75,7 @@ class Game:
         width: int | None = None,
         height: int | None = None,
         cell_scale: int | None = None,
+        start: Position | None = None,
     ) -> None:
         """Reset the game to its initial state, optionally on a fresh grid.
 
@@ -82,11 +83,24 @@ class Game:
         for establishing the logical grid from the first valid UI layout. Once
         play begins, viewport resizes never call into the model or alter its
         coordinates or speed.
+
+        `start` puts the one-cell snake somewhere other than its usual starting
+        cell, still heading right and growing in; tools and tests use it to play
+        from every cell.
         """
         if (width is None) != (height is None):
             raise ValueError("width and height must be provided together")
         if width is not None and height is not None:
             validate_dimensions(width, height)
+        board_width = self.width if width is None else width
+        board_height = self.height if height is None else height
+        if start is not None and not (
+            0 <= start[0] < board_width and 0 <= start[1] < board_height
+        ):
+            raise ValueError(
+                f"start {start} is outside the {board_width}x{board_height} board"
+            )
+        if width is not None and height is not None:
             self.width = width
             self.height = height
         if cell_scale is not None:
@@ -95,7 +109,7 @@ class Game:
             self.cell_scale = cell_scale
         # The snake starts a quarter of the way across, half way down, heading right, so on every
         # board three quarters of the width lies ahead of it.
-        self.snake = [(self.width // 4, self.height // 2)]
+        self.snake = [(self.width // 4, self.height // 2) if start is None else start]
         # The snake starts as one cell and grows in to `config.start_length`: its
         # tail stays put for that many more steps. Growing in from a single cell
         # needs no room on any board, and the body is always a path the head

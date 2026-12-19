@@ -86,10 +86,7 @@ def _play(name: str, w: int, h: int, seed: int, cap: int, walls: bool = False) -
     ai = STRATEGIES[name](game)
     steps = 0
     while not game.game_over and steps < cap:
-        direction = ai.get_next_direction()
-        if direction:
-            game.turn(direction)
-        game.step()
+        ai.play_step()
         steps += 1
     return game
 
@@ -313,17 +310,11 @@ def test_hamiltonian_survives_from_any_start_column(start_x):
     """
     for seed in range(40):
         game = Game(width=7, height=3, config=WRAPPING, rng=random.Random(seed))
-        growth = game.pending_growth
-        game.set_snake_position([(start_x, 1)])  # clears grow-in; restore it
-        game.pending_growth = growth
-        game.place_food()
+        game.reset(start=(start_x, 1))
         ai = HamiltonianStrategy(game)
         steps = 0
         while not game.game_over and steps < 3000:
-            direction = ai.get_next_direction()
-            if direction:
-                game.turn(direction)
-            game.step()
+            ai.play_step()
             steps += 1
         assert not (game.game_over and not game.won), (
             f"start_x={start_x} seed={seed}: self-collision death after {steps} steps"
@@ -452,3 +443,23 @@ def test_no_strategy_enters_a_tail_that_is_growing_in(name):
     assert direction is not None
     game.turn(direction)
     assert not game.step().game_over
+
+
+def test_play_step_steers_then_steps():
+    """`play_step` turns only when the strategy answers, then always steps."""
+
+    class Scripted(DemoStrategy):
+        def __init__(self, game: Game, answers: list[Direction | None]) -> None:
+            super().__init__(game)
+            self.answers = answers
+
+        def get_next_direction(self) -> Direction | None:
+            return self.answers.pop(0)
+
+    game = Game(width=10, height=10, config=WRAPPING, rng=random.Random(0))
+    game.set_snake_position([(5, 5)])
+    game.set_food_position((0, 0))
+    strategy = Scripted(game, [None, Direction.DOWN])
+
+    assert strategy.play_step().head == (6, 5)  # no answer: carries straight on
+    assert strategy.play_step().head == (6, 6)

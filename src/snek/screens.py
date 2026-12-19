@@ -445,13 +445,8 @@ class GameScreen(Screen[None]):
     def _step(self) -> StepResult | None:
         """Advance the model one step; return None once the game has ended."""
         app = _snake_app(self)
-        if self.demo_ai:
-            # In demo mode, let the demo strategy choose the direction
-            ai_direction = self.demo_ai.get_next_direction()
-            if ai_direction:
-                app.game.turn(ai_direction)
-
-        result = app.game.step()
+        # In demo mode, the demo strategy steers.
+        result = self.demo_ai.play_step() if self.demo_ai else app.game.step()
 
         if result.world_changed and result.new_world is not None:
             # Chrome follows the world under either palette.
