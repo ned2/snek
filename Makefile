@@ -55,7 +55,7 @@ check: lock-check lint format-check typecheck workflow-lint ## Static checks: lo
 test: ## All tests with branch coverage, enforcing the coverage floor
 	@mkdir -p $(QUALITY)
 	$(COVERAGE) $(UV_RUN) pytest --quiet -n auto --maxprocesses=8 --dist=load \
-		--cov=src/snek --cov-branch --cov-report=
+		--cov=src/snek --cov=tools/snek-dev/src/snek_dev --cov-branch --cov-report=
 	$(COVERAGE) $(UV_RUN) coverage report
 
 audit: ## Audit the locked runtime dependencies for known vulnerabilities
@@ -68,12 +68,12 @@ build: ## Build one wheel and one sdist into .quality/dist
 	uv build --out-dir $(DIST)
 
 check-distributions: build ## Reject local artifacts in the built archives
-	$(UV_RUN) python scripts/check_distribution.py $(DIST)/*.whl $(DIST)/*.tar.gz
+	$(UV_RUN) python tools/gate/check_distribution.py $(DIST)/*.whl $(DIST)/*.tar.gz
 
 smoke-install: check-distributions ## Install each archive in isolation and run the app
 	for archive in $(DIST)/*.whl $(DIST)/*.tar.gz; do \
 		$(UV_ISOLATED) "$$archive" snek --help > /dev/null && \
-		$(UV_ISOLATED) "$$archive" python scripts/smoke_installed.py || exit 1; \
+		$(UV_ISOLATED) "$$archive" python tools/gate/smoke_installed.py || exit 1; \
 	done
 
 package: smoke-install ## Build, check and install-test the distributions
@@ -83,7 +83,7 @@ quick: check test ## Static checks and tests: what pre-push runs
 quality: check test audit package ## Every gate, stopping at the first failure
 
 pre-push: ## Run quick on PRE_COMMIT_TO_REF (default HEAD) in a temporary worktree
-	$(UV_RUN) python scripts/check_pushed_ref.py
+	$(UV_RUN) python tools/gate/check_pushed_ref.py
 
 clean-quality: ## Remove the gate's artifacts
 	rm -rf $(QUALITY)

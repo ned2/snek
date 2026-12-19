@@ -7,11 +7,11 @@ from pathlib import Path
 
 import pytest
 
-from scripts import check_pushed_ref
-from scripts.check_distribution import main as check_distribution_main
-from scripts.smoke_installed import check_installed_app
+from tools.gate import check_pushed_ref
+from tools.gate.check_distribution import main as check_distribution_main
+from tools.gate.smoke_installed import check_installed_app
 
-PROJECT_ROOT = Path(__file__).parents[1]
+PROJECT_ROOT = Path(__file__).parents[2]
 QUALITY_DIR = PROJECT_ROOT / ".quality"
 
 needs_make = pytest.mark.skipif(shutil.which("make") is None, reason="needs GNU Make")

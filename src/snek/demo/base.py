@@ -2,7 +2,7 @@
 
 from abc import ABC, abstractmethod
 
-from ..game import Game
+from ..game import Game, StepResult
 from ..game_rules import Direction
 
 
@@ -39,3 +39,14 @@ class DemoStrategy(ABC):
     def get_next_direction(self) -> Direction | None:
         """Return the direction to turn this tick (see the class contract)."""
         ...
+
+    def play_step(self) -> StepResult:
+        """Play one step of demo play: steer the game, then advance it.
+
+        The game screen, `snek-dev demo bench` and the tests all drive demo play
+        through this, so they cannot drift apart.
+        """
+        direction = self.get_next_direction()
+        if direction:
+            self.game.turn(direction)
+        return self.game.step()

@@ -41,6 +41,12 @@ class GameRules:
         return new != GameRules.get_opposite_direction(current)
 
     @staticmethod
+    def on_board(position: Position, width: int, height: int) -> bool:
+        """Whether `position` is a cell of a `width` x `height` board."""
+        x, y = position
+        return 0 <= x < width and 0 <= y < height
+
+    @staticmethod
     def calculate_new_position(
         head: Position, direction: Direction, width: int, height: int
     ) -> Position:
@@ -61,8 +67,8 @@ class GameRules:
         """
         if walls:
             dx, dy = _DELTAS[direction]
-            x, y = head[0] + dx, head[1] + dy
-            return (x, y) if 0 <= x < width and 0 <= y < height else None
+            cell = (head[0] + dx, head[1] + dy)
+            return cell if GameRules.on_board(cell, width, height) else None
         return GameRules.calculate_new_position(head, direction, width, height)
 
     @staticmethod

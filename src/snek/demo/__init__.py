@@ -4,8 +4,8 @@ A small registry of interchangeable `DemoStrategy` implementations, each a
 behaviourally-distinct way to drive the snake in demo mode. The
 `--demo-strategy` CLI option selects a `STRATEGIES` registry entry and carries
 that name through `SnakeApp` to `make_demo_ai`; omitting it uses
-`DEFAULT_STRATEGY`. Empirical backing for the shortlist lives in
-`issues/0004-demo-ai-skill/results.md`.
+`DEFAULT_STRATEGY`. `snek-dev demo bench` compares them by playing seeded
+headless games.
 """
 
 from ..game import Game

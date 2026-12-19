@@ -66,7 +66,12 @@ uv run ruff format                # Format the codebase
 make quality                      # Run the complete quality gate (CI runs it on every push)
 make quick                        # Static checks and tests: what the pre-push hook runs
 make help                         # List the individual gate stages (check, test, audit, ...)
+uv run snek-dev --help            # Development tools, e.g. `snek-dev demo bench` for strategies
 ```
+
+Development tools belong in the `snek-dev` package under `tools/snek-dev/`, one area per command
+group; scripts the quality gate runs belong in `tools/gate/` and use only the standard library
+(see ADR 0014).
 
 **Coverage Testing:**
 
@@ -89,10 +94,10 @@ uv run textual run --dev snek.app:SnakeApp  # Run with dev tools
 them and gives the format. Read the ADR before changing the area it covers: screens and
 navigation, the model→view `StepResult`, the logical grid and cell scale, step timing, board
 rendering, the snake's shape and glyphs, interpolated motion, modes and settings, worlds and
-pace, Classic's Nokia defaults, sprite food, or releasing and publishing to PyPI. A change that
-alters a recorded decision updates or supersedes its ADR in the same change. A new decision
-that is hard to reverse, surprising without context, and the result of a real trade-off gets a
-new ADR.
+pace, Classic's Nokia defaults, sprite food, releasing and publishing to PyPI, or development
+tools. A change that alters a recorded decision updates or supersedes its ADR in the same
+change. A new decision that is hard to reverse, surprising without context, and the result of a
+real trade-off gets a new ADR.
 
 A change to player-facing behaviour (modes, worlds, controls, flags, settings) updates
 [README.md](README.md) in the same change.
@@ -151,14 +156,23 @@ the UI thread.
 ## Code Conventions
 
 - Follow PEP8 formatting guidelines
-- Always use type hints for function arguments and return values
+- Always use type hints for function arguments and return values (tests are exempt: ruff's
+  `ANN` rules skip them, and ty does not check them)
 - Use standard Python types (`list`, `dict`, `tuple`) instead of `typing` module equivalents
 - Use `textwrap.dedent()` for multiline strings to maintain proper indentation
 
 ## Testing
 
-Tests are located in the `tests/` directory and use pytest with asyncio support. The
-test configuration is in `pytest.ini` with verbose output and short tracebacks enabled.
+Tests use pytest with asyncio support; the configuration is in `pytest.ini`, with verbose
+output and short tracebacks enabled. Where a test goes:
+
+- **A package with its own `pyproject.toml`** (`tools/snek-dev/`) keeps its tests in its own
+  `tests/` folder, which joins `testpaths` in `pytest.ini`. Give that folder no `__init__.py`
+  (pytest would take it for a second `tests` package and fail to collect it), and remember that
+  `tests/conftest.py`'s fixtures, such as the stopped game clock, do not reach it.
+- **How the repository is built, gated and tested** (the Makefile, build and pytest settings,
+  the `tools/gate/` scripts, test helpers) is tested in `tests/repo/`.
+- **The game** is tested at the top level of `tests/`.
 
 `GameConfig`'s defaults are Classic's: walls, a fixed world and an 8-cell grow-in. Model tests
 opt out explicitly:
