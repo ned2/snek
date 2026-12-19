@@ -1,6 +1,7 @@
 """Tests for the `snek-dev` command line (`snek_dev.cli`)."""
 
 import json
+import re
 import shlex
 
 import pytest
@@ -10,6 +11,14 @@ from snek.demo import STRATEGIES
 from snek_dev.cli import app, main
 
 runner = CliRunner()
+
+# Rich colours its output where it detects a colour-capable CI (GitHub Actions does).
+_ANSI = re.compile(r"\x1b\[[0-9;]*m")
+
+
+def _plain(text: str) -> str:
+    """`text` without colour codes and with whitespace collapsed, for matching messages."""
+    return " ".join(_ANSI.sub("", text).split())
 
 
 def _bench(*args: str) -> str:
@@ -24,9 +33,9 @@ def _bench_json(*args: str) -> dict:
 
 @pytest.mark.parametrize("args", [[], ["demo"]])
 def test_no_command_shows_help(args):
-    result = runner.invoke(app, args)
-    assert "Usage" in result.output
-    assert "--install-completion" not in result.output
+    output = _plain(runner.invoke(app, args).output)
+    assert "Usage" in output
+    assert "--install-completion" not in output
 
 
 def test_bench_prints_a_table_of_every_strategy_by_default():
@@ -114,7 +123,7 @@ def test_bench_lists_deaths_with_a_command_that_replays_the_first():
 def test_bench_rejects_bad_options(args, error):
     result = runner.invoke(app, ["demo", "bench", *args])
     assert result.exit_code == 2
-    assert error in " ".join(result.output.split())
+    assert error in _plain(result.output)
 
 
 def test_the_entry_point_runs_the_app(monkeypatch, capsys):
