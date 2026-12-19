@@ -173,7 +173,7 @@ DEFAULT_MODE: Final = MODES[0]
 # Shown when the settings match no mode. Never selectable: there is nothing to
 # apply for it.
 CUSTOM: Final = "Custom"
-CUSTOM_DESCRIPTION: Final = "Your own mix of settings (S to change)."
+CUSTOM_DESCRIPTION: Final = "Your own mix of settings."
 
 
 def default_settings() -> Settings:
