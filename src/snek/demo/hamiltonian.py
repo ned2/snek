@@ -21,13 +21,16 @@ Wrap-around and walls are handled the same way: the cycle is just an ordering of
 cells whose consecutive edges are validated against ``GameRules.next_position``
 (the same move the engine makes), so a cycle that relies on crossing an edge is
 rejected on a walled board and the next construction is tried. The vertical
-weave needs wrap edges unless the width is even; the horizontal weave needs none.
-Odd x odd grids admit no Hamiltonian cycle; we degrade gracefully to a
-Hamiltonian path whose single non-adjacent seam is covered by a tail-vacate-aware
-safe fallback. The cycle is rebuilt whenever ``(width, height, walls)`` changes, so a freshly
-established model grid never strands the snake on a stale plan (contract #3 /
-0005-B7). Normal viewport resizes change only rendering scale and leave the
-cycle untouched.
+weave needs wrap edges unless the width is even; the horizontal weave needs none
+when the height is even. An odd x odd grid has a Hamiltonian cycle only when it
+wraps: the horizontal weave then ends on the right edge and crosses the wrap to
+its return spine. A walled odd x odd grid admits none (it has more cells of one
+colour than the other), so we degrade to a Hamiltonian path whose single
+non-adjacent seam is covered by a tail-vacate-aware safe fallback; that path is
+best effort, with no guarantee of survival. The cycle is rebuilt whenever
+``(width, height, walls)`` changes, so a freshly established model grid never
+strands the snake on a stale plan (contract #3 / 0005-B7). Normal viewport
+resizes change only rendering scale and leave the cycle untouched.
 """
 
 from typing import override
@@ -64,6 +67,8 @@ class HamiltonianStrategy(DemoStrategy):
         if head not in self.order:  # defensive inconsistent-grid fallback
             return self._safe_fallback()
 
+        if len(g.snake) == 1:
+            self._orient_from(head)
         head_i = self.order[head]
         cyc_next = self.cycle[(head_i + 1) % n]
 
@@ -127,7 +132,14 @@ class HamiltonianStrategy(DemoStrategy):
         strictly before the tail in forward cycle order, so the head never reaches
         or overtakes the cell the tail occupies (the tail frees only one cell per
         non-growing step).
+
+        That holds only once the snake has grown in. Eating keeps the tail in
+        place for one step, but food is never on the tail, so the head can always
+        advance. While growing in, though, the tail stays put with no food to
+        account for it, and a shortcut that lands close behind it gets boxed in.
         """
+        if self.game.pending_growth > 0:
+            return False
         # Crowded board -> survival mode: only the cycle-successor is permitted.
         if len(self.game.snake) > (n * 5) // 10:
             return False
@@ -163,14 +175,18 @@ class HamiltonianStrategy(DemoStrategy):
             candidates.append(self._serpentine_rows(w, h))
         elif w % 2 == 0 and h >= 2:
             candidates.append([(b, a) for (a, b) in self._serpentine_rows(h, w)])
+        elif w >= 2:
+            # Odd x odd: a cycle exists only across a wrap edge.
+            candidates.append(self._serpentine_rows(w, h))
 
         cells = next((c for c in candidates if self._is_valid_cycle(c, w, h)), None)
         if cells is not None:
             self._is_true_cycle = True
         else:
-            # Odd x odd (no cycle exists) or no candidate fits: fall back
-            # to a Hamiltonian PATH that still covers every cell. Its last->first
-            # seam is non-adjacent; the safe fallback bridges that single tick.
+            # A walled odd x odd board (no cycle exists) or a single column of
+            # odd height: fall back to a Hamiltonian PATH that still covers every
+            # cell. Its last->first seam may be non-adjacent; the safe fallback
+            # bridges that single tick.
             cells = self._serpentine_path(w, h)
             assert self._covers_all(cells, w, h), (
                 f"path does not cover {w}x{h} exactly once"
@@ -210,13 +226,13 @@ class HamiltonianStrategy(DemoStrategy):
         return path
 
     def _serpentine_rows(self, w: int, h: int) -> list[Position]:
-        """Hamiltonian cycle with no wrap edges, requiring ``h`` even, ``w`` >= 2.
+        """Hamiltonian cycle over a board ``w`` >= 2 wide.
 
         Row 0 runs left->right; rows ``1 .. h-1`` weave back and forth over
-        columns ``w-1 .. 1``, ending beside column 0, which returns up to (0, 0).
+        columns ``w-1 .. 1``, and column 0 returns up to (0, 0). With ``h`` even
+        the weave ends beside column 0, so the cycle needs no wrap edges; with
+        ``h`` odd it ends on the right edge and reaches column 0 across the wrap.
         """
-        assert h % 2 == 0
-        assert h >= 2
         assert w >= 2
         path: list[Position] = [(x, 0) for x in range(w)]
         for y in range(1, h):
@@ -248,6 +264,24 @@ class HamiltonianStrategy(DemoStrategy):
     def _are_neighbours(self, a: Position, b: Position, w: int, h: int) -> bool:
         walls = self.game.config.walls
         return any(GameRules.next_position(a, d, w, h, walls) == b for d in Direction)
+
+    def _orient_from(self, head: Position) -> None:
+        """Run the cycle whichever way the snake can start along it.
+
+        A one-cell snake is an arc of the cycle in either direction, but its
+        successor may lie behind the snake's heading, which it cannot reverse
+        into. Stepping off the cycle instead would leave the body out of cycle
+        order for the rest of the game, so turn the cycle round.
+        """
+        n = len(self.cycle)
+        head_i = self.order[head]
+        ahead = self._direction_between(head, self.cycle[(head_i + 1) % n])
+        if ahead is not None and GameRules.is_valid_turn(self.game.direction, ahead):
+            return
+        behind = self._direction_between(head, self.cycle[(head_i - 1) % n])
+        if behind is not None and GameRules.is_valid_turn(self.game.direction, behind):
+            self.cycle.reverse()
+            self.order = {c: i for i, c in enumerate(self.cycle)}
 
     # ----------------------------------------------------------------- helpers
     def _direction_between(self, frm: Position, to: Position) -> Direction | None:
