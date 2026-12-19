@@ -36,6 +36,10 @@ installed from the checkout, which would hide a broken wheel.
 
 ## Consequences
 
-- The game's wheel must hold only `snek`; `tests/test_distribution_safety.py` checks this. The
-  sdist carries the whole repository, `tools/` included, as it already carried the tests.
+- snek-dev's tests live with it, in `tools/snek-dev/tests/`, so the package carries its own
+  tests. The gate scripts are tested in `tests/repo/` instead, with the Makefile and build
+  settings they serve: they are not a package, and most of what those tests cover is outside
+  `tools/gate/`.
+- The game's wheel must hold only `snek`; `tests/repo/test_distribution_safety.py` checks this.
+  The sdist carries the whole repository, `tools/` included, as it already carried the tests.
 - Adding a dependency to `snek-dev` changes `uv.lock` but not what players install.

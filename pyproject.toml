@@ -133,6 +133,7 @@ max-complexity = 15
 "src/snek/screens.py" = ["mutable-class-default"]
 "src/snek/worlds.py" = ["ambiguous-unicode-character-string"]
 "tests/**/*.py" = ["ANN"]
+"tools/*/tests/**/*.py" = ["ANN"]
 "tests/snapshot_safety.py" = ["assignment-to-os-environ"]
 
 [tool.coverage.run]
@@ -193,6 +194,8 @@ unsupported-dynamic-base = "warn"
 
 [tool.ty.src]
 include = ["src", "tools"]
+# Tests are exempt from type checking, wherever they live (see AGENTS.md).
+exclude = ["tools/*/tests"]
 
 [tool.ty.terminal]
 error-on-warning = true

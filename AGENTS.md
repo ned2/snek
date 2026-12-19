@@ -157,14 +157,22 @@ the UI thread.
 
 - Follow PEP8 formatting guidelines
 - Always use type hints for function arguments and return values (tests are exempt: ruff's
-  `ANN` rules skip `tests/`, and ty does not check them)
+  `ANN` rules skip them, and ty does not check them)
 - Use standard Python types (`list`, `dict`, `tuple`) instead of `typing` module equivalents
 - Use `textwrap.dedent()` for multiline strings to maintain proper indentation
 
 ## Testing
 
-Tests are located in the `tests/` directory and use pytest with asyncio support. The
-test configuration is in `pytest.ini` with verbose output and short tracebacks enabled.
+Tests use pytest with asyncio support; the configuration is in `pytest.ini`, with verbose
+output and short tracebacks enabled. Where a test goes:
+
+- **A package with its own `pyproject.toml`** (`tools/snek-dev/`) keeps its tests in its own
+  `tests/` folder, which joins `testpaths` in `pytest.ini`. Give that folder no `__init__.py`
+  (pytest would take it for a second `tests` package and fail to collect it), and remember that
+  `tests/conftest.py`'s fixtures, such as the stopped game clock, do not reach it.
+- **How the repository is built, gated and tested** (the Makefile, build and pytest settings,
+  the `tools/gate/` scripts, test helpers) is tested in `tests/repo/`.
+- **The game** is tested at the top level of `tests/`.
 
 `GameConfig`'s defaults are Classic's: walls, a fixed world and an 8-cell grow-in. Model tests
 opt out explicitly:

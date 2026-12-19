@@ -9,14 +9,14 @@ import pytest
 
 from snek.app import SnakeApp
 
-PROJECT_ROOT = Path(__file__).parents[1]
+PROJECT_ROOT = Path(__file__).parents[2]
 
 
 def test_effective_pytest_configuration(pytestconfig: pytest.Config) -> None:
     """The intended root, discovery, asyncio, and report settings are active."""
     assert pytestconfig.rootpath == PROJECT_ROOT
     assert pytestconfig.inipath == PROJECT_ROOT / "pytest.ini"
-    assert pytestconfig.getini("testpaths") == ["tests"]
+    assert pytestconfig.getini("testpaths") == ["tests", "tools/snek-dev/tests"]
     assert pytestconfig.getini("python_files") == ["test_*.py"]
     assert pytestconfig.getini("python_classes") == ["Test*"]
     assert pytestconfig.getini("python_functions") == ["test_*"]
@@ -65,10 +65,11 @@ def _collect_nodeids(cwd: Path, target: Path | str) -> set[str]:
     return {line for line in result.stdout.splitlines() if "::" in line}
 
 
-def test_parent_directory_collects_the_same_tests() -> None:
+@pytest.mark.parametrize("test_path", ["tests", "tools/snek-dev/tests"])
+def test_parent_directory_collects_the_same_tests(test_path: str) -> None:
     """Targeting the repo from its parent retains its config and node IDs."""
-    from_root = _collect_nodeids(PROJECT_ROOT, "tests")
-    from_parent = _collect_nodeids(PROJECT_ROOT.parent, PROJECT_ROOT / "tests")
+    from_root = _collect_nodeids(PROJECT_ROOT, test_path)
+    from_parent = _collect_nodeids(PROJECT_ROOT.parent, PROJECT_ROOT / test_path)
 
     assert from_root
     assert from_parent == from_root

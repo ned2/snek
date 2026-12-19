@@ -17,7 +17,7 @@ from tools.gate.check_distribution import (
     forbidden_artifact,
 )
 
-PROJECT_ROOT = Path(__file__).parents[1]
+PROJECT_ROOT = Path(__file__).parents[2]
 
 
 @pytest.mark.parametrize(
