@@ -13,7 +13,7 @@ and adds no environment manager beside uv; Windows support for the lifecycle its
 requirement.
 
 Make orchestrates, Python does the procedural work. Inspecting archive contents stays in
-`scripts/check_distribution.py`, and the pre-push check stays in `scripts/check_pushed_ref.py`.
+`tools/gate/check_distribution.py`, and the pre-push check stays in `tools/gate/check_pushed_ref.py`.
 pre-commit names the pushed commit but runs hooks in the developer's checkout, where staged or
 unstaged changes could make a broken commit pass, so the helper checks the commit out in a
 temporary detached worktree, runs that revision's own gate there and always removes

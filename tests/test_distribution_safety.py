@@ -11,11 +11,11 @@ from pathlib import Path
 
 import pytest
 
-from scripts.check_distribution import (
+from tests.snapshot_safety import sanitized_snapshot_environment
+from tools.gate.check_distribution import (
     check_distribution_archives,
     forbidden_artifact,
 )
-from tests.snapshot_safety import sanitized_snapshot_environment
 
 PROJECT_ROOT = Path(__file__).parents[1]
 

@@ -182,7 +182,7 @@ unsound-yield = "error"
 unsupported-dynamic-base = "warn"
 
 [tool.ty.src]
-include = ["src", "scripts"]
+include = ["src", "tools"]
 
 [tool.ty.terminal]
 error-on-warning = true
