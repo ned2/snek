@@ -50,7 +50,7 @@ def _survivable(game: Game, direction: Direction) -> bool:
     """True if stepping `direction` lands on a cell that won't be occupied.
 
     Models the vacating tail exactly like `Game.step` (collision is checked
-    against `snake[:-1]` unless the move eats).
+    against `snake[:-1]` unless the move eats or the snake is growing in).
     """
     head = game.snake[0]
     nxt = GameRules.next_position(
@@ -58,8 +58,8 @@ def _survivable(game: Game, direction: Direction) -> bool:
     )
     if nxt is None:  # a wall
         return False
-    grows = nxt == game.food
-    blocked = set(game.snake) if grows else set(game.snake[:-1])
+    tail_stays = nxt == game.food or game.tail_stays
+    blocked = set(game.snake) if tail_stays else set(game.snake[:-1])
     return nxt not in blocked
 
 
@@ -221,9 +221,13 @@ def test_b4_vacating_tail_escape(name):
 # ------------------------------------------------- hamiltonian structure (B7 incl.)
 
 
-@pytest.mark.parametrize(("w", "h"), [(20, 10), (6, 4), (10, 8), (5, 4), (4, 5)])
+@pytest.mark.parametrize(
+    ("w", "h"),
+    [(20, 10), (6, 4), (10, 8), (5, 4), (4, 5), (5, 5), (7, 3), (3, 7), (9, 9)],
+)
 def test_hamiltonian_builds_valid_cycle(w, h):
-    """An even-sided board admits a true Hamiltonian cycle on the torus."""
+    """Every wrapping board has a true Hamiltonian cycle, odd x odd included: the
+    wrap edges break the parity argument that rules one out on a walled board."""
     game = Game(width=w, height=h, config=WRAPPING, rng=random.Random(0))
     ai = HamiltonianStrategy(game)
     ai.get_next_direction()  # triggers the build
@@ -254,18 +258,76 @@ def test_hamiltonian_odd_odd_walled_board_degrades_to_path():
     assert direction is None or GameRules.is_valid_turn(game.direction, direction)
 
 
-@pytest.mark.parametrize(("w", "h"), [(5, 5), (7, 3)])
-def test_hamiltonian_odd_odd_degrades_to_path(w, h):
-    """Odd x odd admits no cycle; degrade to a covering path without error."""
-    game = Game(width=w, height=h, config=WRAPPING, rng=random.Random(0))
+@pytest.mark.parametrize(("w", "h"), [(5, 5), (7, 3), (3, 7)])
+def test_hamiltonian_path_moves_safely_when_it_can(w, h):
+    """A walled odd x odd board has no cycle, so the snake follows a path and
+    falls back at its seam. That is best effort, with no promise of survival,
+    but each move still avoids a collision whenever one can (contract #2)."""
+    for seed in range(5):
+        game = _game(w, h, seed, walls=True)
+        ai = HamiltonianStrategy(game)
+        steps = 0
+        while not game.game_over and steps < 500:
+            survivable = [d for d in _legal(game) if _survivable(game, d)]
+            direction = ai.get_next_direction()
+            if survivable:
+                assert direction in survivable, (
+                    f"{w}x{h} seed={seed} step={steps}: chose {direction}, "
+                    f"survivable={survivable}"
+                )
+            if direction:
+                game.turn(direction)
+            game.step()
+            steps += 1
+
+
+def test_hamiltonian_starts_along_its_cycle_when_the_successor_is_behind():
+    """A one-cell snake runs its cycle the other way rather than step off it.
+
+    On 7x3 the cycle's middle row runs right to left, so from (5, 1) the
+    successor is behind a snake heading right. Stepping off the cycle instead
+    leaves the body out of cycle order for the rest of the game.
+    """
+    game = Game(width=7, height=3, config=WRAPPING, rng=random.Random(0))
+    game.set_snake_position([(5, 1)])
+    game.set_food_position((0, 0))
+    assert game.direction == Direction.RIGHT
     ai = HamiltonianStrategy(game)
-    direction = ai.get_next_direction()  # must not raise
-    assert ai._built_for == (w, h, False)
-    assert ai._is_true_cycle is False
-    # Still covers every cell exactly once (a Hamiltonian path).
-    assert len(ai.cycle) == w * h
-    assert len(set(ai.cycle)) == w * h
-    assert direction is None or GameRules.is_valid_turn(game.direction, direction)
+    direction = ai.get_next_direction()
+    assert direction is not None
+    game.turn(direction)
+    game.step()
+    i = ai.order[5, 1]
+    n = len(ai.cycle)
+    assert game.snake[0] in (ai.cycle[(i + 1) % n], ai.cycle[(i - 1) % n])
+
+
+@pytest.mark.parametrize("start_x", range(7))
+def test_hamiltonian_survives_from_any_start_column(start_x):
+    """The cycle keeps the snake safe wherever it starts, not just at the centre.
+
+    Regression: odd x odd wrapping boards used to get only a Hamiltonian path,
+    which promises nothing (on 7x3 the snake trapped itself from columns 5 and
+    6). With a cycle, shortcuts taken while growing in landed close behind a
+    tail that stayed put, which trapped it from every column.
+    """
+    for seed in range(40):
+        game = Game(width=7, height=3, config=WRAPPING, rng=random.Random(seed))
+        growth = game.pending_growth
+        game.set_snake_position([(start_x, 1)])  # clears grow-in; restore it
+        game.pending_growth = growth
+        game.place_food()
+        ai = HamiltonianStrategy(game)
+        steps = 0
+        while not game.game_over and steps < 3000:
+            direction = ai.get_next_direction()
+            if direction:
+                game.turn(direction)
+            game.step()
+            steps += 1
+        assert not (game.game_over and not game.won), (
+            f"start_x={start_x} seed={seed}: self-collision death after {steps} steps"
+        )
 
 
 @pytest.mark.parametrize(("w", "h"), [(5, 5), (7, 3), (5, 7), (9, 9)])
