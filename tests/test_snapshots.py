@@ -11,6 +11,7 @@ import pytest
 from snek.app import SnakeApp
 from snek.config import GameConfig
 from snek.screens import SnakeView
+from tests.screens import installed_game_screen
 
 pytestmark = pytest.mark.usefixtures("deterministic_snapshot_render_environment")
 
@@ -26,9 +27,9 @@ def test_game_screen_snapshot(snap_compare):
         # the diamond.
         await pilot.press("space")
         await pilot.pause()
-        screen = pilot.app.get_screen("game")
+        screen = installed_game_screen(app)
         screen._disarm()
-        game = pilot.app.game
+        game = app.game
         game.reset()
         head_x, head_y = game.snake[0]
         game.set_food_position((head_x + 3, head_y))
@@ -64,9 +65,9 @@ def test_game_screen_sprite_snapshot(snap_compare):
         # scale up (so the food sprite, not the glyph, is drawn).
         await pilot.press("space")
         await pilot.pause()
-        screen = pilot.app.get_screen("game")
+        screen = installed_game_screen(app)
         screen._disarm()
-        game = pilot.app.game
+        game = app.game
         game.reset()
         head_x, head_y = game.snake[0]
         game.set_food_position((head_x + 3, head_y))

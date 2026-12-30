@@ -4,6 +4,7 @@ import pytest
 
 from snek.app import SnakeApp
 from snek.screens import GameScreen
+from tests.screens import current
 
 
 @pytest.mark.asyncio
@@ -16,10 +17,9 @@ async def test_demo_mode_startup():
         await pilot.pause()
 
         # Should now be on game screen
-        assert isinstance(app.screen, GameScreen)
+        game_screen = current(app, GameScreen)
 
         # Demo AI should be enabled
-        game_screen = app.screen
         assert game_screen.demo_ai is not None
 
         # Game should be running
@@ -40,8 +40,7 @@ async def test_demo_mode_restart():
         await pilot.press("d")
         await pilot.pause()
 
-        game_screen = app.screen
-        assert isinstance(game_screen, GameScreen)
+        game_screen = current(app, GameScreen)
         assert game_screen.demo_ai is not None
 
         # Test restart functionality

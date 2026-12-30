@@ -174,6 +174,17 @@ output and short tracebacks enabled. Where a test goes:
   the `tools/gate/` scripts, test helpers) is tested in `tests/repo/`.
 - **The game** is tested at the top level of `tests/`.
 
+To use a screen's own members, look it up with `tests/screens.py`: `current(app, GameScreen)` for
+the screen showing, `installed_game_screen(app)` for the game screen even when covered. Narrowing
+`app.screen` with `isinstance` instead makes ty infer `Never`, which hides those uses from
+find-references. To check only which screen is showing, use `assert_showing(app, Kind)`: a second
+bare `isinstance` check hides the rest of the test.
+
+ty also takes what an assertion or assignment says of an attribute to hold across calls and
+awaits, so after `assert game.paused`, a later `assert not game.paused` hides the rest of the
+test from find-references. The test still runs correctly: use a helper (`_win`, `_is_held`) where
+it reads as well, and leave the test alone where it does not.
+
 `GameConfig`'s defaults are Classic's: walls, a fixed world and an 8-cell grow-in. Model tests
 opt out explicitly:
 

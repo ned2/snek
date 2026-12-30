@@ -29,6 +29,7 @@ from snek.screens import (
 )
 from snek.settings import ROWS, widest_help
 from snek.themes import LCD_DARK, LCD_LIGHT, THEME_MAP
+from tests.screens import assert_showing, current, installed_game_screen
 
 # A roomy 36x20 wrapping cap: the snake can run for a while without a wall.
 ROOMY = GameConfig(max_grid_width=36, max_grid_height=20, walls=False)
@@ -40,11 +41,19 @@ PROGRESSING = GameConfig(
 )
 
 
-def _arm_self_collision(game) -> None:
+def _arm_self_collision(game: Game) -> None:
     """Park a snake that self-collides on its next (UP) step, food out of the way."""
     game.set_snake_position([(5, 5), (4, 5), (4, 4), (5, 4), (6, 4)])
     game.direction = Direction.UP
     game.set_food_position((0, 0))
+
+
+def _win(game: Game, *, foods_eaten: int, score: int = 0) -> None:
+    """End the game there and then as a win, with these results to show."""
+    game.won = True
+    game.game_over = True
+    game.foods_eaten = foods_eaten
+    game.score = score
 
 
 # Paces with binary-exact intervals at scale 1, for fake-clock timing tests:
@@ -52,7 +61,7 @@ def _arm_self_collision(game) -> None:
 _BINARY_PACES = (8.0,) * 3 + (16.0,) * 6
 
 
-def _is_fresh(game) -> bool:
+def _is_fresh(game: Game) -> bool:
     """A fresh game's snake: still growing in, or grown in, with nothing eaten."""
     return len(game.snake) + game.pending_growth == game.config.start_length
 
@@ -67,7 +76,7 @@ def _serpentine_cycle(width: int, height: int) -> list[tuple[int, int]]:
     ]
 
 
-def _assert_game_invariants(game) -> None:
+def _assert_game_invariants(game: Game) -> None:
     """Assert the coordinate invariants that viewport changes must preserve."""
     assert len(game.snake) == len(set(game.snake))
     assert all(0 <= x < game.width and 0 <= y < game.height for x, y in game.snake)
@@ -123,7 +132,7 @@ async def test_app_startup():
     app = SnakeApp()
     async with app.run_test():
         # Should show splash screen as the current screen
-        assert isinstance(app.screen, SplashScreen)
+        assert_showing(app, SplashScreen)
 
 
 @pytest.mark.asyncio
@@ -132,8 +141,7 @@ async def test_splash_is_fully_usable_at_80_by_24() -> None:
     app = SnakeApp()
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
-        screen = app.screen
-        assert isinstance(screen, SplashScreen)
+        screen = current(app, SplashScreen)
 
         large_title = screen.query_one("#splash-title", FigletText)
         compact_title = screen.query_one("#splash-title-compact", FigletText)
@@ -180,8 +188,7 @@ async def test_splash_retains_large_title_at_120_by_40() -> None:
     app = SnakeApp()
     async with app.run_test(size=(120, 40)) as pilot:
         await pilot.pause()
-        screen = app.screen
-        assert isinstance(screen, SplashScreen)
+        screen = current(app, SplashScreen)
 
         large_title = screen.query_one("#splash-title", FigletText)
         compact_title = screen.query_one("#splash-title-compact", FigletText)
@@ -225,7 +232,7 @@ async def test_start_game_from_splash():
         await pilot.pause()
 
         # Should now be on game screen
-        assert isinstance(app.screen, GameScreen)
+        assert_showing(app, GameScreen)
 
         # Game should be initialized on the app
         assert app.game is not None
@@ -243,8 +250,7 @@ async def test_game_controls():
         await pilot.pause()
 
         # Get the game from the app
-        game_screen = app.screen
-        assert isinstance(game_screen, GameScreen)
+        game_screen = current(app, GameScreen)
         game = app.game
 
         # Stop the auto-timer so only our explicit ticks advance the model; the
@@ -287,8 +293,7 @@ async def test_pause_functionality():
         await pilot.press("space")
         await pilot.pause()
 
-        game_screen = app.screen
-        assert isinstance(game_screen, GameScreen)
+        assert_showing(app, GameScreen)
 
         # Pause game
         await pilot.press("space")
@@ -322,7 +327,7 @@ class _RecordedTimer:
         self.stopped = True
 
 
-def _record_loop_timers(monkeypatch, game_screen) -> list[_RecordedTimer]:
+def _record_loop_timers(monkeypatch, game_screen: GameScreen) -> list[_RecordedTimer]:
     """Replace the screen's timer factories so each scheduled wake is recorded."""
     armed: list[_RecordedTimer] = []
 
@@ -359,8 +364,7 @@ async def test_loop_wakes_exactly_at_step_deadlines(monkeypatch) -> None:
     async with app.run_test() as pilot:
         await pilot.press("space")
         await pilot.pause()
-        game_screen = app.screen
-        assert isinstance(game_screen, GameScreen)
+        game_screen = current(app, GameScreen)
         game_screen._now = lambda: now[0]
         armed = _record_loop_timers(monkeypatch, game_screen)
         game = app.game
@@ -411,7 +415,7 @@ async def test_loop_wakes_exactly_at_step_deadlines(monkeypatch) -> None:
         _arm_self_collision(game)
         wake_at(200.0)
         await pilot.pause()
-        assert isinstance(app.screen, GameOverModal)
+        assert_showing(app, GameOverModal)
         assert game_screen.timer is None
         count = len(armed)
         game_screen._on_frame()
@@ -429,8 +433,7 @@ async def test_stale_queued_wakes_are_ignored() -> None:
     async with app.run_test() as pilot:
         await pilot.press("space")
         await pilot.pause()
-        game_screen = app.screen
-        assert isinstance(game_screen, GameScreen)
+        game_screen = current(app, GameScreen)
         stale = game_screen._generation
         game_screen._disarm()
         head = app.game.snake[0]
@@ -450,8 +453,7 @@ async def test_interpolated_steps_slide_on_substep_wakes(monkeypatch) -> None:
     async with app.run_test() as pilot:
         await pilot.press("space")
         await pilot.pause()
-        game_screen = app.screen
-        assert isinstance(game_screen, GameScreen)
+        game_screen = current(app, GameScreen)
         view = game_screen.query_one(SnakeView)
         units = view.motion_units()
         assert units > 1
@@ -512,7 +514,7 @@ async def test_interpolated_steps_slide_on_substep_wakes(monkeypatch) -> None:
         _arm_self_collision(game)
         wake_at(now[0] + 0.125)
         await pilot.pause()
-        assert isinstance(app.screen, GameOverModal)
+        assert_showing(app, GameOverModal)
         assert view._drawn is not None
         assert view._drawn.partial == {}
 
@@ -543,8 +545,7 @@ async def test_interpolated_updates_match_a_full_render(
     async with app.run_test(size=size) as pilot:
         await pilot.press("d")
         await pilot.pause()
-        game_screen = app.screen
-        assert isinstance(game_screen, GameScreen)
+        game_screen = current(app, GameScreen)
         view = game_screen.query_one(SnakeView)
         assert view.motion_units() > 1
         game_screen._now = lambda: now[0]
@@ -571,19 +572,23 @@ async def test_interpolated_updates_match_a_full_render(
         assert partial_wakes > 0
 
 
+def _clear_timer(game_screen: GameScreen) -> None:
+    """Stop and drop a running loop's timer, as Textual does on teardown."""
+    assert game_screen.timer is not None
+    game_screen.timer.stop()
+    game_screen.timer = None
+
+
 @pytest.mark.asyncio
-async def test_game_actions_tolerate_timer_teardown() -> None:
-    """Lifecycle actions remain safe after Textual has cleared the timer."""
+async def test_pausing_tolerates_timer_teardown() -> None:
+    """The game pauses and resumes after Textual has cleared the timer."""
     app = SnakeApp()
     async with app.run_test() as pilot:
         await pilot.press("space")
         await pilot.pause()
-        game_screen = app.screen
-        assert isinstance(game_screen, GameScreen)
-        assert game_screen.timer is not None
-        game_screen.timer.stop()
-        game_screen.timer = None
+        game_screen = current(app, GameScreen)
 
+        _clear_timer(game_screen)
         game_screen.action_pause()
         await pilot.pause()
         assert app.game.paused
@@ -591,16 +596,28 @@ async def test_game_actions_tolerate_timer_teardown() -> None:
         await pilot.pause()
         assert not app.game.paused
 
+
+@pytest.mark.asyncio
+async def test_diagnostics_and_game_over_tolerate_timer_teardown() -> None:
+    """Both modals still open after Textual has cleared the timer."""
+    app = SnakeApp()
+    async with app.run_test() as pilot:
+        await pilot.press("space")
+        await pilot.pause()
+        game_screen = current(app, GameScreen)
+
+        _clear_timer(game_screen)
         game_screen.action_diagnostics()
         await pilot.pause()
-        assert isinstance(app.screen, DiagnosticsModal)
+        assert_showing(app, DiagnosticsModal)
         await pilot.press("space")
         await pilot.pause()
 
+        _clear_timer(game_screen)  # resuming started it again
         _arm_self_collision(app.game)
         game_screen.tick()
         await pilot.pause()
-        assert isinstance(app.screen, GameOverModal)
+        assert_showing(app, GameOverModal)
 
 
 @pytest.mark.asyncio
@@ -612,8 +629,7 @@ async def test_game_over_and_restart():
         await pilot.press("space")
         await pilot.pause()
 
-        game_screen = app.screen
-        assert isinstance(game_screen, GameScreen)
+        assert_showing(app, GameScreen)
 
         # Force game over
         app.game.game_over = True
@@ -631,8 +647,7 @@ async def test_game_over_and_restart():
         assert game_over_modal_found
 
         # Get the modal and verify it has the restart action
-        modal = app.screen
-        assert isinstance(modal, GameOverModal)
+        modal = current(app, GameOverModal)
         assert hasattr(modal, "action_restart")
 
         # Get the GameScreen and verify it has restart_game method
@@ -667,19 +682,19 @@ async def test_restart_returns_to_playable_game():
         # Real death via a self-colliding snake (so tick() pushes the modal).
         app.game.foods_eaten = 9
         _arm_self_collision(app.game)
-        app.screen.tick()
+        current(app, GameScreen).tick()
         await pilot.pause()
-        assert isinstance(app.screen, GameOverModal)
+        assert_showing(app, GameOverModal)
 
         # SPACE -> restart: back on the game screen with a fresh, live game.
         await pilot.press("space")
         await pilot.pause()
-        assert isinstance(app.screen, GameScreen)
+        assert_showing(app, GameScreen)
         assert app.game.game_over is False
         assert app.game.foods_eaten == 0
         assert _is_fresh(app.game)
         head = app.game.snake[0]
-        app.screen.tick()
+        current(app, GameScreen).tick()
         assert app.game.snake[0] != head  # not frozen
 
 
@@ -695,12 +710,10 @@ async def test_new_game_from_menu_resets_and_plays():
     async with app.run_test() as pilot:
         await pilot.press("space")
         await pilot.pause()
-        game_screen = app.screen
+        game_screen = current(app, GameScreen)
 
         # Finish game 1 as a WIN with a stale score, show the modal.
-        app.game.won = True
-        app.game.game_over = True
-        app.game.foods_eaten = 42
+        _win(app.game, foods_eaten=42)
         game_screen._disarm()
         app.push_screen(GameOverModal())
         await pilot.pause()
@@ -708,21 +721,21 @@ async def test_new_game_from_menu_resets_and_plays():
         # ENTER no longer leaves; ESC -> main menu, then D -> a fresh demo game.
         await pilot.press("enter")
         await pilot.pause()
-        assert isinstance(app.screen, GameOverModal)
+        assert_showing(app, GameOverModal)
         await pilot.press("escape")
         await pilot.pause()
-        assert isinstance(app.screen, SplashScreen)
+        assert_showing(app, SplashScreen)
         await pilot.press("d")
         await pilot.pause()
 
-        assert isinstance(app.screen, GameScreen)
+        assert_showing(app, GameScreen)
         assert app.game.game_over is False
         assert app.game.won is False
         assert app.game.foods_eaten == 0
         assert _is_fresh(app.game)
-        assert app.screen.demo_ai is not None
+        assert current(app, GameScreen).demo_ai is not None
         head = app.game.snake[0]
-        app.screen.tick()
+        current(app, GameScreen).tick()
         assert app.game.snake[0] != head  # live, not frozen
 
 
@@ -737,13 +750,10 @@ async def test_game_over_banner_reflects_current_game():
     async with app.run_test() as pilot:
         await pilot.press("space")
         await pilot.pause()
-        game_screen = app.screen
+        game_screen = current(app, GameScreen)
 
         # Game 1: a WIN.
-        app.game.won = True
-        app.game.game_over = True
-        app.game.foods_eaten = 99
-        app.game.score = 595
+        _win(app.game, foods_eaten=99, score=595)
         game_screen._disarm()
         app.push_screen(GameOverModal())
         await pilot.pause()
@@ -754,16 +764,16 @@ async def test_game_over_banner_reflects_current_game():
         # Restart, then die a normal death.
         await pilot.press("space")
         await pilot.pause()
-        assert isinstance(app.screen, GameScreen)
+        assert_showing(app, GameScreen)
         assert app.game.won is False
         assert app.game.score == 0
         app.game.foods_eaten = 4
         app.game.score = 20
         _arm_self_collision(app.game)
-        app.screen.tick()
+        current(app, GameScreen).tick()
         await pilot.pause()
 
-        assert isinstance(app.screen, GameOverModal)
+        assert_showing(app, GameOverModal)
         assert "SNEK DED" in _death_message(app)
         assert "BOARD FILLED" not in _death_message(app)
         assert "4" in _foods_line(app)  # current count, not the stale 99
@@ -798,8 +808,7 @@ async def test_stats_panel_updates():
         await pilot.press("space")
         await pilot.pause()
 
-        game_screen = app.screen
-        assert isinstance(game_screen, GameScreen)
+        game_screen = current(app, GameScreen)
         game = app.game
 
         displays = {d._label: d for d in game_screen.query(StatDisplay)}
@@ -853,8 +862,7 @@ async def test_a_fixed_world_shows_its_number_and_no_progress():
     async with app.run_test() as pilot:
         await pilot.press("space")
         await pilot.pause()
-        game_screen = app.screen
-        assert isinstance(game_screen, GameScreen)
+        game_screen = current(app, GameScreen)
         game_screen._disarm()
         displays = {d._label: d for d in game_screen.query(StatDisplay)}
         world = displays["World"].query_one(".stat-value", Label)
@@ -875,8 +883,7 @@ async def test_theme_changes_with_world():
         await pilot.press("space")
         await pilot.pause()
 
-        game_screen = app.screen
-        assert isinstance(game_screen, GameScreen)
+        game_screen = current(app, GameScreen)
         game = app.game
 
         # Store initial theme and old world for comparison
@@ -922,8 +929,7 @@ async def test_the_lcd_palette_colours_the_board_only():
         assert app.theme == "snek-classic"
         await pilot.press("space")
         await pilot.pause()
-        game_screen = app.screen
-        assert isinstance(game_screen, GameScreen)
+        game_screen = current(app, GameScreen)
         game_screen._disarm()
         assert app.theme == "snek-classic"
 
@@ -979,8 +985,7 @@ async def test_the_lcd_bezel_is_left_out_where_it_does_not_fit():
     async with app.run_test(size=(104, 23)) as pilot:  # 74x23 view: 72x22 framed
         await pilot.press("space")
         await pilot.pause()
-        game_screen = app.screen
-        assert isinstance(game_screen, GameScreen)
+        game_screen = current(app, GameScreen)
         game_screen._disarm()
         view = game_screen.query_one(SnakeView)
         geometry = view._geometry(view._state())
@@ -998,8 +1003,7 @@ async def test_the_lcd_palette_lets_the_theme_follow_the_world():
         assert app.theme == "snek-classic"
         await pilot.press("space")
         await pilot.pause()
-        game_screen = app.screen
-        assert isinstance(game_screen, GameScreen)
+        game_screen = current(app, GameScreen)
         game_screen._disarm()
         game = app.game
         head_x, head_y = game.snake[0]
@@ -1060,8 +1064,7 @@ async def test_resize_handling():
     async with app.run_test(size=(120, 32)) as pilot:
         await pilot.press("space")
         await pilot.pause()
-        game_screen = app.screen
-        assert isinstance(game_screen, GameScreen)
+        game_screen = current(app, GameScreen)
         game_screen._disarm()
 
         game = app.game
@@ -1104,8 +1107,7 @@ async def test_resize_preserves_stateful_demo_strategy():
     async with app.run_test(size=(120, 32)) as pilot:
         await pilot.press("d")
         await pilot.pause()
-        game_screen = app.screen
-        assert isinstance(game_screen, GameScreen)
+        game_screen = current(app, GameScreen)
         game_screen._disarm()
         strategy = game_screen.demo_ai
         assert strategy is not None
@@ -1211,7 +1213,7 @@ async def test_walls_are_always_drawn(sizing_mode):
             assert app.game.width == (view.size.width - 2) // 2
 
 
-def _board_text(snake_view) -> str:
+def _board_text(snake_view: SnakeView) -> str:
     """Re-snapshot the live game and flatten every rendered line to plain text."""
     snake_view.refresh()
     return "\n".join(
@@ -1232,8 +1234,7 @@ async def test_partial_board_updates_match_a_full_render(size, config) -> None:
     async with app.run_test(size=size) as pilot:
         await pilot.press("d")
         await pilot.pause()
-        game_screen = app.screen
-        assert isinstance(game_screen, GameScreen)
+        game_screen = current(app, GameScreen)
         assert game_screen.timer is not None
         game_screen._disarm()
         view = game_screen.query_one(SnakeView)
@@ -1266,7 +1267,7 @@ async def test_food_uses_glyph_at_scale_one():
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.press("space")
         await pilot.pause()
-        app.screen._disarm()
+        current(app, GameScreen)._disarm()
         game = app.game
         game.reset()
         hx, hy = game.snake[0]
@@ -1283,7 +1284,7 @@ async def test_food_uses_sprite_at_large_scale():
     async with app.run_test(size=(280, 70)) as pilot:
         await pilot.press("space")
         await pilot.pause()
-        app.screen._disarm()
+        current(app, GameScreen)._disarm()
         game = app.game
         game.reset()
         hx, hy = game.snake[0]
@@ -1302,7 +1303,7 @@ async def test_food_sprites_can_be_disabled():
     async with app.run_test(size=(280, 70)) as pilot:
         await pilot.press("space")
         await pilot.pause()
-        app.screen._disarm()
+        current(app, GameScreen)._disarm()
         game = app.game
         game.reset()
         hx, hy = game.snake[0]
@@ -1310,6 +1311,13 @@ async def test_food_sprites_can_be_disabled():
         text = _board_text(app.screen.query_one(SnakeView))
         assert game.food_symbol in text
         assert "▄" not in text
+
+
+def _is_held(game_screen: GameScreen) -> bool:
+    """Whether a terminal too small for sprites holds the game, its loop stopped."""
+    too_small = game_screen.query_one(SnakeView).too_small
+    assert (game_screen.timer is None) is too_small
+    return too_small
 
 
 @pytest.mark.asyncio
@@ -1323,12 +1331,10 @@ async def test_sprites_hold_a_game_the_terminal_is_too_small_for():
     async with app.run_test(size=(120, 35)) as pilot:
         await pilot.press("space")
         await pilot.pause()
-        game_screen = app.screen
-        assert isinstance(game_screen, GameScreen)
+        game_screen = current(app, GameScreen)
         snake_view = game_screen.query_one(SnakeView)
         assert (app.game.width, app.game.height) == (36, 20)  # the whole cap
-        assert snake_view.too_small
-        assert game_screen.timer is None  # held, not running
+        assert _is_held(game_screen)
         assert app.game.paused is False  # held is not paused
         text = _board_text(snake_view)
         assert "Terminal too small for food sprites" in text
@@ -1336,9 +1342,8 @@ async def test_sprites_hold_a_game_the_terminal_is_too_small_for():
 
         await pilot.resize_terminal(174, 40)
         await pilot.pause()
-        assert not snake_view.too_small
+        assert not _is_held(game_screen)  # running again
         assert snake_view._scale == 2
-        assert game_screen.timer is not None  # running again
         game_screen._disarm()
         game = app.game
         hx, hy = game.snake[0]
@@ -1352,27 +1357,24 @@ async def test_sprites_hold_a_game_when_the_terminal_shrinks():
     now = [0.0]
     app = SnakeApp(config=SPRITES)
     async with app.run_test(size=(200, 50)) as pilot:
-        game_screen = app.get_screen("game")
-        assert isinstance(game_screen, GameScreen)
+        game_screen = installed_game_screen(app)
         game_screen._now = lambda: now[0]
         await pilot.press("space")
         await pilot.pause()
-        assert app.screen is game_screen
+        assert current(app, GameScreen) is game_screen
         snake_view = game_screen.query_one(SnakeView)
 
         await pilot.resize_terminal(120, 35)
         await pilot.pause()
-        assert snake_view.too_small
+        assert _is_held(game_screen)
         assert snake_view._scale == 2  # never scale one with sprites
-        assert game_screen.timer is None
         # Held for far longer than the game would take to cross the board.
         held = list(app.game.snake)
         now[0] += 100 * app.game.current_interval
 
         await pilot.resize_terminal(200, 50)
         await pilot.pause()
-        assert not snake_view.too_small
-        assert game_screen.timer is not None
+        assert not _is_held(game_screen)
         # The first wake after the hold credits none of the held time.
         now[0] += app.game.current_interval / 2
         game_screen._on_frame()
@@ -1390,16 +1392,13 @@ async def test_escape_leaves_a_held_game_for_the_menu():
         await pilot.pause()
         await pilot.press("escape")
         await pilot.pause()
-        assert isinstance(app.screen, SplashScreen)
+        assert_showing(app, SplashScreen)
 
         # Turning sprites off lets the next game run in the same terminal.
         app.apply_settings(app.settings.with_values(food_type="glyphs"))
         await pilot.press("space")
         await pilot.pause()
-        game_screen = app.screen
-        assert isinstance(game_screen, GameScreen)
-        assert not game_screen.query_one(SnakeView).too_small
-        assert game_screen.timer is not None
+        assert not _is_held(current(app, GameScreen))
 
 
 @pytest.mark.asyncio
@@ -1409,19 +1408,18 @@ async def test_escape_leaves_a_running_game_for_the_menu():
     async with app.run_test() as pilot:
         await pilot.press("space")
         await pilot.pause()
-        game_screen = app.screen
-        assert isinstance(game_screen, GameScreen)
+        game_screen = current(app, GameScreen)
         assert game_screen.timer is not None
 
         await pilot.press("escape")
         await pilot.pause()
-        assert isinstance(app.screen, SplashScreen)
+        assert_showing(app, SplashScreen)
         assert game_screen.timer is None
         assert app.game.paused  # so nothing re-arms the loop behind the splash
 
         await pilot.press("space")  # the next game starts fresh and runs
         await pilot.pause()
-        assert app.screen is game_screen
+        assert current(app, GameScreen) is game_screen
         assert not app.game.paused
         assert _is_fresh(app.game)
         assert game_screen.timer is not None
@@ -1434,19 +1432,19 @@ async def test_escape_leaves_a_paused_game_for_the_menu():
     async with app.run_test() as pilot:
         await pilot.press("space")
         await pilot.pause()
-        game_screen = app.screen
+        game_screen = current(app, GameScreen)
         await pilot.press("space")
         await pilot.pause()
-        assert isinstance(app.screen, PauseModal)
+        assert_showing(app, PauseModal)
 
         await pilot.press("escape")
         await pilot.pause()
-        assert isinstance(app.screen, SplashScreen)
+        assert_showing(app, SplashScreen)
         assert game_screen.timer is None
 
         await pilot.press("space")
         await pilot.pause()
-        assert app.screen is game_screen
+        assert current(app, GameScreen) is game_screen
         assert not app.game.paused
         assert game_screen.timer is not None
 
@@ -1490,7 +1488,7 @@ async def test_settings_step_into_invalid_settings_but_enter_waits_for_a_fix() -
         assert _settings_error(app) == ""
         await pilot.press("enter")
         await pilot.pause()
-        assert isinstance(app.screen, SplashScreen)
+        assert_showing(app, SplashScreen)
         assert app.config == config
 
 
@@ -1505,7 +1503,7 @@ async def test_settings_escape_discards_the_changes() -> None:
         assert "Custom" in str(app.screen.query_one("#setting-0", Static).render())
         await pilot.press("escape")
         await pilot.pause()
-        assert isinstance(app.screen, SplashScreen)
+        assert_showing(app, SplashScreen)
         assert app.config.walls is True
         assert _splash_mode(app)[0] == "◂ Classic ▸"
 
@@ -1517,7 +1515,7 @@ async def test_scale_only_resize_does_not_rescale_snake():
     async with app.run_test(size=(180, 50)) as pilot:
         await pilot.press("space")
         await pilot.pause()
-        app.screen._disarm()
+        current(app, GameScreen)._disarm()
         snake_view = app.screen.query_one(SnakeView)
         scale_before = snake_view._scale
         before = list(app.game.snake)
@@ -1540,16 +1538,16 @@ async def test_diagnostics_opens_and_pauses_and_resumes():
     async with app.run_test(size=(120, 40)) as pilot:
         await pilot.press("space")
         await pilot.pause()
-        assert isinstance(app.screen, GameScreen)
+        assert_showing(app, GameScreen)
 
         await pilot.press("question_mark")
         await pilot.pause()
-        assert isinstance(app.screen, DiagnosticsModal)
+        assert_showing(app, DiagnosticsModal)
         assert app.game.paused is True
 
         await pilot.press("space")
         await pilot.pause()
-        assert isinstance(app.screen, GameScreen)
+        assert_showing(app, GameScreen)
         assert app.game.paused is False
 
 
@@ -1566,8 +1564,7 @@ async def test_diagnostics_scrolls_and_keeps_actions_reachable_at_80_by_24(
         await pilot.press("question_mark")
         await pilot.pause()
 
-        modal = app.screen
-        assert isinstance(modal, DiagnosticsModal)
+        modal = current(app, DiagnosticsModal)
         container = modal.query_one("#diagnostics-container", Vertical)
         title = modal.query_one("#diagnostics-title", FigletText)
         prompt = modal.query_one("#diagnostics-prompt", Static)
@@ -1606,7 +1603,7 @@ async def test_diagnostics_scrolls_and_keeps_actions_reachable_at_80_by_24(
         # has consumed its own navigation bindings.
         await pilot.press("space")
         await pilot.pause()
-        assert isinstance(app.screen, GameScreen)
+        assert_showing(app, GameScreen)
         assert app.game.paused is False
 
 
@@ -1617,21 +1614,20 @@ async def test_escape_leaves_diagnostics_for_the_menu():
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.press("space")
         await pilot.pause()
-        game_screen = app.screen
+        game_screen = current(app, GameScreen)
         await pilot.press("question_mark")
         await pilot.pause()
-        modal = app.screen
-        assert isinstance(modal, DiagnosticsModal)
+        modal = current(app, DiagnosticsModal)
         assert modal.focused is modal.query_one("#diagnostics-scroll")
 
         await pilot.press("escape")
         await pilot.pause()
-        assert isinstance(app.screen, SplashScreen)
+        assert_showing(app, SplashScreen)
         assert game_screen.timer is None
 
         await pilot.press("space")
         await pilot.pause()
-        assert app.screen is game_screen
+        assert current(app, GameScreen) is game_screen
         assert not app.game.paused
         assert game_screen.timer is not None
 
@@ -1646,8 +1642,7 @@ async def test_diagnostics_body_fits_without_scrolling_in_roomy_terminal():
         await pilot.press("question_mark")
         await pilot.pause()
 
-        modal = app.screen
-        assert isinstance(modal, DiagnosticsModal)
+        modal = current(app, DiagnosticsModal)
         container = modal.query_one("#diagnostics-container", Vertical)
         prompt = modal.query_one("#diagnostics-prompt", Static)
         scroll = modal.query_one("#diagnostics-scroll", VerticalScroll)
@@ -1670,7 +1665,7 @@ async def test_diagnostics_shows_live_config_and_state():
         await pilot.pause()
         await pilot.press("question_mark")
         await pilot.pause()
-        text = app.screen._params_text()
+        text = current(app, DiagnosticsModal)._params_text()
         # A few representative pairs, including the ones that explain board sizing.
         assert "grid cap" in text
         assert "cell scale (k)" in text
@@ -1707,7 +1702,7 @@ async def test_diagnostics_copy_to_clipboard(monkeypatch):
         await pilot.pause()
         await pilot.press("question_mark")
         await pilot.pause()
-        expected = app.screen._params_text()
+        expected = current(app, DiagnosticsModal)._params_text()
 
         await pilot.press("c")
         await app.workers.wait_for_complete()
@@ -1844,8 +1839,7 @@ async def test_slow_clipboard_worker_keeps_ui_responsive_and_cleans_up(
         await pilot.pause()
         await pilot.press("question_mark")
         await pilot.pause()
-        modal = app.screen
-        assert isinstance(modal, DiagnosticsModal)
+        assert_showing(app, DiagnosticsModal)
 
         await pilot.press("c")
         await asyncio.wait_for(started.wait(), timeout=0.5)
@@ -1859,7 +1853,7 @@ async def test_slow_clipboard_worker_keeps_ui_responsive_and_cleans_up(
             # timeout is pending. Popping the owner cancels its worker.
             await pilot.press("space")
             await pilot.pause()
-            assert isinstance(app.screen, GameScreen)
+            assert_showing(app, GameScreen)
         else:
             workers = list(app.workers)
             assert len(workers) == 1
@@ -1910,8 +1904,7 @@ async def test_settings_open_from_the_splash_and_fit_80_by_24() -> None:
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.press("s")
         await pilot.pause()
-        modal = app.screen
-        assert isinstance(modal, SettingsModal)
+        modal = current(app, SettingsModal)
         # Too short for the large title, but every row still fits.
         assert not modal.query_one("#settings-title").display
         assert modal.query_one("#settings-title-compact").display
@@ -1935,7 +1928,7 @@ async def test_settings_open_from_the_splash_and_fit_80_by_24() -> None:
 
         await pilot.press("escape")
         await pilot.pause()
-        assert isinstance(app.screen, SplashScreen)
+        assert_showing(app, SplashScreen)
 
 
 @pytest.mark.asyncio
@@ -1945,8 +1938,7 @@ async def test_settings_show_the_large_title_where_every_row_fits() -> None:
     async with app.run_test(size=(80, height)) as pilot:
         await pilot.press("s")
         await pilot.pause()
-        modal = app.screen
-        assert isinstance(modal, SettingsModal)
+        modal = current(app, SettingsModal)
         title = modal.query_one("#settings-title", FigletText)
         assert title.display
         assert not modal.query_one("#settings-title-compact").display
@@ -1972,8 +1964,7 @@ async def test_settings_rows_scroll_to_keep_the_selection_in_view() -> None:
     async with app.run_test(size=(80, 18)) as pilot:
         await pilot.press("s")
         await pilot.pause()
-        modal = app.screen
-        assert isinstance(modal, SettingsModal)
+        modal = current(app, SettingsModal)
         rows = modal.query_one("#settings-rows", VerticalScroll)
         assert rows.max_scroll_y > 0
         assert modal.focused is None  # keys move the selection, not the list
@@ -1995,6 +1986,7 @@ async def test_settings_apply_to_the_next_game() -> None:
     """Changing walls and the starting world on the settings screen changes the
     next game."""
     app = SnakeApp()
+    before = app.config
     async with app.run_test(size=(120, 40)) as pilot:
         await pilot.press("s")
         await pilot.pause()
@@ -2007,7 +1999,7 @@ async def test_settings_apply_to_the_next_game() -> None:
         assert "2 · pace 11.2" in row
         await pilot.press("down", "right")  # walls off
         await pilot.pause()
-        assert app.config.walls is True  # a draft until ENTER
+        assert app.config is before  # a draft until ENTER
 
         await pilot.press("enter")
         await pilot.pause()
@@ -2015,8 +2007,7 @@ async def test_settings_apply_to_the_next_game() -> None:
         assert app.config.start_world == 2
         await pilot.press("space")
         await pilot.pause()
-        game_screen = app.screen
-        assert isinstance(game_screen, GameScreen)
+        game_screen = current(app, GameScreen)
         game_screen._disarm()
         assert app.game.config is app.config
         assert app.game.world_number == 2
@@ -2034,13 +2025,12 @@ async def test_layout_settings_re_establish_the_grid_for_the_next_game() -> None
         await pilot.press("space")
         await pilot.pause()
         assert (app.game.width, app.game.height) == (20, 11)
-        game_screen = app.screen
-        assert isinstance(game_screen, GameScreen)
+        game_screen = current(app, GameScreen)
         game_screen._disarm()
         app.game.game_over = True
         app.pop_screen()
         await pilot.pause()
-        assert isinstance(app.screen, SplashScreen)
+        assert_showing(app, SplashScreen)
 
         await pilot.press("s")
         await pilot.pause()
@@ -2087,8 +2077,7 @@ async def test_splash_mode_sits_below_the_prompts_and_above_the_version() -> Non
 
 def _splash_mode(app: SnakeApp) -> tuple[str, str]:
     """The splash's mode line and its description, as plain text."""
-    screen = app.screen
-    assert isinstance(screen, SplashScreen)
+    screen = current(app, SplashScreen)
     return (
         str(screen.query_one("#splash-mode", Static).render()),
         str(screen.query_one("#splash-mode-help", Static).render()),
@@ -2120,8 +2109,7 @@ async def test_splash_cycles_the_mode_and_applies_it() -> None:
         # The next game plays the chosen mode.
         await pilot.press("space")
         await pilot.pause()
-        game_screen = app.screen
-        assert isinstance(game_screen, GameScreen)
+        game_screen = current(app, GameScreen)
         game_screen._disarm()
         assert app.game.config is app.config
 
@@ -2195,8 +2183,7 @@ async def test_splash_steps_the_world_beside_the_mode() -> None:
 
         await pilot.press("space")
         await pilot.pause()
-        game_screen = app.screen
-        assert isinstance(game_screen, GameScreen)
+        game_screen = current(app, GameScreen)
         game_screen._disarm()
         assert app.game.world_number == 3
 
@@ -2246,7 +2233,7 @@ async def test_game_over_prompt_fits_one_line_under_a_centred_title():
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.press("space")
         await pilot.pause()
-        app.screen._disarm()
+        current(app, GameScreen)._disarm()
         app.push_screen(GameOverModal())
         await pilot.pause()
         modal = app.screen

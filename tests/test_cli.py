@@ -9,6 +9,7 @@ from snek.config import default_config
 from snek.demo import DEFAULT_STRATEGY, STRATEGIES
 from snek.modes import CUSTOM, DEFAULT_MODE, MODES, Settings, mode_of
 from snek.screens import GameScreen
+from tests.screens import current
 
 
 def test_speed_flag_is_gone():
@@ -130,11 +131,11 @@ async def test_demo_mode_uses_selected_strategy(name):
     async with app.run_test() as pilot:
         await pilot.press("d")
         await pilot.pause()
-        assert isinstance(app.screen, GameScreen)
-        assert isinstance(app.screen.demo_ai, STRATEGIES[name])
+        game_screen = current(app, GameScreen)
+        assert isinstance(game_screen.demo_ai, STRATEGIES[name])
 
-        app.screen.restart_game()  # restart preserves the selected strategy
-        assert isinstance(app.screen.demo_ai, STRATEGIES[name])
+        game_screen.restart_game()  # restart preserves the selected strategy
+        assert isinstance(game_screen.demo_ai, STRATEGIES[name])
 
 
 def test_parser_sizing_default_and_choices():
