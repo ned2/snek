@@ -29,7 +29,7 @@ from snek.screens import (
 )
 from snek.settings import ROWS, widest_help
 from snek.themes import LCD_DARK, LCD_LIGHT, THEME_MAP
-from tests.screens import current, installed_game_screen
+from tests.screens import assert_showing, current, installed_game_screen
 
 # A roomy 36x20 wrapping cap: the snake can run for a while without a wall.
 ROOMY = GameConfig(max_grid_width=36, max_grid_height=20, walls=False)
@@ -46,6 +46,14 @@ def _arm_self_collision(game: Game) -> None:
     game.set_snake_position([(5, 5), (4, 5), (4, 4), (5, 4), (6, 4)])
     game.direction = Direction.UP
     game.set_food_position((0, 0))
+
+
+def _win(game: Game, *, foods_eaten: int, score: int = 0) -> None:
+    """End the game there and then as a win, with these results to show."""
+    game.won = True
+    game.game_over = True
+    game.foods_eaten = foods_eaten
+    game.score = score
 
 
 # Paces with binary-exact intervals at scale 1, for fake-clock timing tests:
@@ -124,7 +132,7 @@ async def test_app_startup():
     app = SnakeApp()
     async with app.run_test():
         # Should show splash screen as the current screen
-        assert isinstance(app.screen, SplashScreen)
+        assert_showing(app, SplashScreen)
 
 
 @pytest.mark.asyncio
@@ -224,7 +232,7 @@ async def test_start_game_from_splash():
         await pilot.pause()
 
         # Should now be on game screen
-        assert isinstance(app.screen, GameScreen)
+        assert_showing(app, GameScreen)
 
         # Game should be initialized on the app
         assert app.game is not None
@@ -285,7 +293,7 @@ async def test_pause_functionality():
         await pilot.press("space")
         await pilot.pause()
 
-        assert isinstance(app.screen, GameScreen)
+        assert_showing(app, GameScreen)
 
         # Pause game
         await pilot.press("space")
@@ -407,7 +415,7 @@ async def test_loop_wakes_exactly_at_step_deadlines(monkeypatch) -> None:
         _arm_self_collision(game)
         wake_at(200.0)
         await pilot.pause()
-        assert isinstance(app.screen, GameOverModal)
+        assert_showing(app, GameOverModal)
         assert game_screen.timer is None
         count = len(armed)
         game_screen._on_frame()
@@ -506,7 +514,7 @@ async def test_interpolated_steps_slide_on_substep_wakes(monkeypatch) -> None:
         _arm_self_collision(game)
         wake_at(now[0] + 0.125)
         await pilot.pause()
-        assert isinstance(app.screen, GameOverModal)
+        assert_showing(app, GameOverModal)
         assert view._drawn is not None
         assert view._drawn.partial == {}
 
@@ -564,18 +572,23 @@ async def test_interpolated_updates_match_a_full_render(
         assert partial_wakes > 0
 
 
+def _clear_timer(game_screen: GameScreen) -> None:
+    """Stop and drop a running loop's timer, as Textual does on teardown."""
+    assert game_screen.timer is not None
+    game_screen.timer.stop()
+    game_screen.timer = None
+
+
 @pytest.mark.asyncio
-async def test_game_actions_tolerate_timer_teardown() -> None:
-    """Lifecycle actions remain safe after Textual has cleared the timer."""
+async def test_pausing_tolerates_timer_teardown() -> None:
+    """The game pauses and resumes after Textual has cleared the timer."""
     app = SnakeApp()
     async with app.run_test() as pilot:
         await pilot.press("space")
         await pilot.pause()
         game_screen = current(app, GameScreen)
-        assert game_screen.timer is not None
-        game_screen.timer.stop()
-        game_screen.timer = None
 
+        _clear_timer(game_screen)
         game_screen.action_pause()
         await pilot.pause()
         assert app.game.paused
@@ -583,16 +596,28 @@ async def test_game_actions_tolerate_timer_teardown() -> None:
         await pilot.pause()
         assert not app.game.paused
 
+
+@pytest.mark.asyncio
+async def test_diagnostics_and_game_over_tolerate_timer_teardown() -> None:
+    """Both modals still open after Textual has cleared the timer."""
+    app = SnakeApp()
+    async with app.run_test() as pilot:
+        await pilot.press("space")
+        await pilot.pause()
+        game_screen = current(app, GameScreen)
+
+        _clear_timer(game_screen)
         game_screen.action_diagnostics()
         await pilot.pause()
-        assert isinstance(app.screen, DiagnosticsModal)
+        assert_showing(app, DiagnosticsModal)
         await pilot.press("space")
         await pilot.pause()
 
+        _clear_timer(game_screen)  # resuming started it again
         _arm_self_collision(app.game)
         game_screen.tick()
         await pilot.pause()
-        assert isinstance(app.screen, GameOverModal)
+        assert_showing(app, GameOverModal)
 
 
 @pytest.mark.asyncio
@@ -604,7 +629,7 @@ async def test_game_over_and_restart():
         await pilot.press("space")
         await pilot.pause()
 
-        assert isinstance(app.screen, GameScreen)
+        assert_showing(app, GameScreen)
 
         # Force game over
         app.game.game_over = True
@@ -659,12 +684,12 @@ async def test_restart_returns_to_playable_game():
         _arm_self_collision(app.game)
         current(app, GameScreen).tick()
         await pilot.pause()
-        assert isinstance(app.screen, GameOverModal)
+        assert_showing(app, GameOverModal)
 
         # SPACE -> restart: back on the game screen with a fresh, live game.
         await pilot.press("space")
         await pilot.pause()
-        assert isinstance(app.screen, GameScreen)
+        assert_showing(app, GameScreen)
         assert app.game.game_over is False
         assert app.game.foods_eaten == 0
         assert _is_fresh(app.game)
@@ -688,9 +713,7 @@ async def test_new_game_from_menu_resets_and_plays():
         game_screen = current(app, GameScreen)
 
         # Finish game 1 as a WIN with a stale score, show the modal.
-        app.game.won = True
-        app.game.game_over = True
-        app.game.foods_eaten = 42
+        _win(app.game, foods_eaten=42)
         game_screen._disarm()
         app.push_screen(GameOverModal())
         await pilot.pause()
@@ -698,14 +721,14 @@ async def test_new_game_from_menu_resets_and_plays():
         # ENTER no longer leaves; ESC -> main menu, then D -> a fresh demo game.
         await pilot.press("enter")
         await pilot.pause()
-        assert isinstance(app.screen, GameOverModal)
+        assert_showing(app, GameOverModal)
         await pilot.press("escape")
         await pilot.pause()
-        assert isinstance(app.screen, SplashScreen)
+        assert_showing(app, SplashScreen)
         await pilot.press("d")
         await pilot.pause()
 
-        assert isinstance(app.screen, GameScreen)
+        assert_showing(app, GameScreen)
         assert app.game.game_over is False
         assert app.game.won is False
         assert app.game.foods_eaten == 0
@@ -730,10 +753,7 @@ async def test_game_over_banner_reflects_current_game():
         game_screen = current(app, GameScreen)
 
         # Game 1: a WIN.
-        app.game.won = True
-        app.game.game_over = True
-        app.game.foods_eaten = 99
-        app.game.score = 595
+        _win(app.game, foods_eaten=99, score=595)
         game_screen._disarm()
         app.push_screen(GameOverModal())
         await pilot.pause()
@@ -744,7 +764,7 @@ async def test_game_over_banner_reflects_current_game():
         # Restart, then die a normal death.
         await pilot.press("space")
         await pilot.pause()
-        assert isinstance(app.screen, GameScreen)
+        assert_showing(app, GameScreen)
         assert app.game.won is False
         assert app.game.score == 0
         app.game.foods_eaten = 4
@@ -753,7 +773,7 @@ async def test_game_over_banner_reflects_current_game():
         current(app, GameScreen).tick()
         await pilot.pause()
 
-        assert isinstance(app.screen, GameOverModal)
+        assert_showing(app, GameOverModal)
         assert "SNEK DED" in _death_message(app)
         assert "BOARD FILLED" not in _death_message(app)
         assert "4" in _foods_line(app)  # current count, not the stale 99
@@ -1293,6 +1313,13 @@ async def test_food_sprites_can_be_disabled():
         assert "▄" not in text
 
 
+def _is_held(game_screen: GameScreen) -> bool:
+    """Whether a terminal too small for sprites holds the game, its loop stopped."""
+    too_small = game_screen.query_one(SnakeView).too_small
+    assert (game_screen.timer is None) is too_small
+    return too_small
+
+
 @pytest.mark.asyncio
 async def test_sprites_hold_a_game_the_terminal_is_too_small_for():
     """Sprites never fall back to the glyph: a small terminal holds the game.
@@ -1307,8 +1334,7 @@ async def test_sprites_hold_a_game_the_terminal_is_too_small_for():
         game_screen = current(app, GameScreen)
         snake_view = game_screen.query_one(SnakeView)
         assert (app.game.width, app.game.height) == (36, 20)  # the whole cap
-        assert snake_view.too_small
-        assert game_screen.timer is None  # held, not running
+        assert _is_held(game_screen)
         assert app.game.paused is False  # held is not paused
         text = _board_text(snake_view)
         assert "Terminal too small for food sprites" in text
@@ -1316,9 +1342,8 @@ async def test_sprites_hold_a_game_the_terminal_is_too_small_for():
 
         await pilot.resize_terminal(174, 40)
         await pilot.pause()
-        assert not snake_view.too_small
+        assert not _is_held(game_screen)  # running again
         assert snake_view._scale == 2
-        assert game_screen.timer is not None  # running again
         game_screen._disarm()
         game = app.game
         hx, hy = game.snake[0]
@@ -1336,22 +1361,20 @@ async def test_sprites_hold_a_game_when_the_terminal_shrinks():
         game_screen._now = lambda: now[0]
         await pilot.press("space")
         await pilot.pause()
-        assert app.screen is game_screen
+        assert current(app, GameScreen) is game_screen
         snake_view = game_screen.query_one(SnakeView)
 
         await pilot.resize_terminal(120, 35)
         await pilot.pause()
-        assert snake_view.too_small
+        assert _is_held(game_screen)
         assert snake_view._scale == 2  # never scale one with sprites
-        assert game_screen.timer is None
         # Held for far longer than the game would take to cross the board.
         held = list(app.game.snake)
         now[0] += 100 * app.game.current_interval
 
         await pilot.resize_terminal(200, 50)
         await pilot.pause()
-        assert not snake_view.too_small
-        assert game_screen.timer is not None
+        assert not _is_held(game_screen)
         # The first wake after the hold credits none of the held time.
         now[0] += app.game.current_interval / 2
         game_screen._on_frame()
@@ -1369,15 +1392,13 @@ async def test_escape_leaves_a_held_game_for_the_menu():
         await pilot.pause()
         await pilot.press("escape")
         await pilot.pause()
-        assert isinstance(app.screen, SplashScreen)
+        assert_showing(app, SplashScreen)
 
         # Turning sprites off lets the next game run in the same terminal.
         app.apply_settings(app.settings.with_values(food_type="glyphs"))
         await pilot.press("space")
         await pilot.pause()
-        game_screen = current(app, GameScreen)
-        assert not game_screen.query_one(SnakeView).too_small
-        assert game_screen.timer is not None
+        assert not _is_held(current(app, GameScreen))
 
 
 @pytest.mark.asyncio
@@ -1392,13 +1413,13 @@ async def test_escape_leaves_a_running_game_for_the_menu():
 
         await pilot.press("escape")
         await pilot.pause()
-        assert isinstance(app.screen, SplashScreen)
+        assert_showing(app, SplashScreen)
         assert game_screen.timer is None
         assert app.game.paused  # so nothing re-arms the loop behind the splash
 
         await pilot.press("space")  # the next game starts fresh and runs
         await pilot.pause()
-        assert app.screen is game_screen
+        assert current(app, GameScreen) is game_screen
         assert not app.game.paused
         assert _is_fresh(app.game)
         assert game_screen.timer is not None
@@ -1414,16 +1435,16 @@ async def test_escape_leaves_a_paused_game_for_the_menu():
         game_screen = current(app, GameScreen)
         await pilot.press("space")
         await pilot.pause()
-        assert isinstance(app.screen, PauseModal)
+        assert_showing(app, PauseModal)
 
         await pilot.press("escape")
         await pilot.pause()
-        assert isinstance(app.screen, SplashScreen)
+        assert_showing(app, SplashScreen)
         assert game_screen.timer is None
 
         await pilot.press("space")
         await pilot.pause()
-        assert app.screen is game_screen
+        assert current(app, GameScreen) is game_screen
         assert not app.game.paused
         assert game_screen.timer is not None
 
@@ -1467,7 +1488,7 @@ async def test_settings_step_into_invalid_settings_but_enter_waits_for_a_fix() -
         assert _settings_error(app) == ""
         await pilot.press("enter")
         await pilot.pause()
-        assert isinstance(app.screen, SplashScreen)
+        assert_showing(app, SplashScreen)
         assert app.config == config
 
 
@@ -1482,7 +1503,7 @@ async def test_settings_escape_discards_the_changes() -> None:
         assert "Custom" in str(app.screen.query_one("#setting-0", Static).render())
         await pilot.press("escape")
         await pilot.pause()
-        assert isinstance(app.screen, SplashScreen)
+        assert_showing(app, SplashScreen)
         assert app.config.walls is True
         assert _splash_mode(app)[0] == "◂ Classic ▸"
 
@@ -1517,16 +1538,16 @@ async def test_diagnostics_opens_and_pauses_and_resumes():
     async with app.run_test(size=(120, 40)) as pilot:
         await pilot.press("space")
         await pilot.pause()
-        assert isinstance(app.screen, GameScreen)
+        assert_showing(app, GameScreen)
 
         await pilot.press("question_mark")
         await pilot.pause()
-        assert isinstance(app.screen, DiagnosticsModal)
+        assert_showing(app, DiagnosticsModal)
         assert app.game.paused is True
 
         await pilot.press("space")
         await pilot.pause()
-        assert isinstance(app.screen, GameScreen)
+        assert_showing(app, GameScreen)
         assert app.game.paused is False
 
 
@@ -1582,7 +1603,7 @@ async def test_diagnostics_scrolls_and_keeps_actions_reachable_at_80_by_24(
         # has consumed its own navigation bindings.
         await pilot.press("space")
         await pilot.pause()
-        assert isinstance(app.screen, GameScreen)
+        assert_showing(app, GameScreen)
         assert app.game.paused is False
 
 
@@ -1601,12 +1622,12 @@ async def test_escape_leaves_diagnostics_for_the_menu():
 
         await pilot.press("escape")
         await pilot.pause()
-        assert isinstance(app.screen, SplashScreen)
+        assert_showing(app, SplashScreen)
         assert game_screen.timer is None
 
         await pilot.press("space")
         await pilot.pause()
-        assert app.screen is game_screen
+        assert current(app, GameScreen) is game_screen
         assert not app.game.paused
         assert game_screen.timer is not None
 
@@ -1818,7 +1839,7 @@ async def test_slow_clipboard_worker_keeps_ui_responsive_and_cleans_up(
         await pilot.pause()
         await pilot.press("question_mark")
         await pilot.pause()
-        assert isinstance(app.screen, DiagnosticsModal)
+        assert_showing(app, DiagnosticsModal)
 
         await pilot.press("c")
         await asyncio.wait_for(started.wait(), timeout=0.5)
@@ -1832,7 +1853,7 @@ async def test_slow_clipboard_worker_keeps_ui_responsive_and_cleans_up(
             # timeout is pending. Popping the owner cancels its worker.
             await pilot.press("space")
             await pilot.pause()
-            assert isinstance(app.screen, GameScreen)
+            assert_showing(app, GameScreen)
         else:
             workers = list(app.workers)
             assert len(workers) == 1
@@ -1907,7 +1928,7 @@ async def test_settings_open_from_the_splash_and_fit_80_by_24() -> None:
 
         await pilot.press("escape")
         await pilot.pause()
-        assert isinstance(app.screen, SplashScreen)
+        assert_showing(app, SplashScreen)
 
 
 @pytest.mark.asyncio
@@ -1965,6 +1986,7 @@ async def test_settings_apply_to_the_next_game() -> None:
     """Changing walls and the starting world on the settings screen changes the
     next game."""
     app = SnakeApp()
+    before = app.config
     async with app.run_test(size=(120, 40)) as pilot:
         await pilot.press("s")
         await pilot.pause()
@@ -1977,7 +1999,7 @@ async def test_settings_apply_to_the_next_game() -> None:
         assert "2 · pace 11.2" in row
         await pilot.press("down", "right")  # walls off
         await pilot.pause()
-        assert app.config.walls is True  # a draft until ENTER
+        assert app.config is before  # a draft until ENTER
 
         await pilot.press("enter")
         await pilot.pause()
@@ -2008,7 +2030,7 @@ async def test_layout_settings_re_establish_the_grid_for_the_next_game() -> None
         app.game.game_over = True
         app.pop_screen()
         await pilot.pause()
-        assert isinstance(app.screen, SplashScreen)
+        assert_showing(app, SplashScreen)
 
         await pilot.press("s")
         await pilot.pause()
